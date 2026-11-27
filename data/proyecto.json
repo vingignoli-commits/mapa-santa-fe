@@ -1,6 +1,6 @@
 {
  "version": 3,
- "actualizado": "2026-11-27T19:20:20.923Z",
+ "actualizado": "2026-11-27T19:23:19.070453Z",
  "autor": "vingignoli-commits",
  "pois": [
   {
@@ -1026,24 +1026,7 @@
    "activa": true
   }
  ],
- "controles": [
-  {
-   "id": "iym56hn37fsw",
-   "lat": -31.6275,
-   "lng": -60.602614,
-   "nombre": "punto referencia 1",
-   "cota": 14.47,
-   "fuente": "idesf"
-  },
-  {
-   "id": "exjyn1dt8xne",
-   "lat": -31.638823,
-   "lng": -60.614432,
-   "nombre": "punto referencia 2",
-   "cota": 14.31,
-   "fuente": "idesf"
-  }
- ],
+ "controles": [],
  "categories": [
   {
    "icono": "hospital",

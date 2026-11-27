@@ -128,6 +128,10 @@ municipales, mojones del IGN, relevamientos): clic en el mapa → *Cargar cota c
 alrededor de cada punto (la corrección se desvanece a unos 2 km) y la lista muestra cuánto se equivocaba en
 cada lugar. Las cotas de referencia se publican con los demás datos compartidos.
 
+**Cotas oficiales incorporadas al modelo**: [`data/mde/referencias.json`](data/mde/referencias.json) guarda
+cotas oficiales (por ejemplo de IDESF) que se usan al generar el modelo para corregirlo en su entorno. No se
+muestran en el mapa. Para sumar una, agregala a ese archivo y regenerá el modelo.
+
 Para regenerar el modelo (por ejemplo, con otro recorte):
 
 ```bash
