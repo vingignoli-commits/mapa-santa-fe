@@ -46,11 +46,15 @@
         <p class="hint" id="dem-status">Cargando modelo de elevación…</p>
         <label class="row">Suavizado del modelo
           <select id="dem-smoothing">
-            <option value="bajo">Bajo (~50 m)</option>
-            <option value="medio" selected>Medio (~100 m)</option>
+            <option value="bajo">Sin suavizar (~30 m)</option>
+            <option value="medio" selected>Medio (~90 m)</option>
             <option value="alto">Alto (~150 m)</option>
           </select>
         </label>
+        <label class="check"><input type="checkbox" id="ov-controles" checked /> Cotas de referencia (▲)</label>
+        <ul id="ctrl-list" class="list compact scroll"></ul>
+        <p class="hint" id="ctrl-summary"></p>
+        <p class="hint">Si conocés la cota oficial de un lugar (plano municipal, mojón del IGN, relevamiento), hacé clic ahí en el mapa → <b>Cargar cota conocida</b>. El modelo se ajusta alrededor (≈2 km) y se ve cuánto se equivocaba.</p>
         <label class="check"><input type="checkbox" id="ov-contours" /> Curvas de nivel</label>
         <div class="row indent">
           <label>Equidistancia
@@ -285,6 +289,23 @@
         <button value="cancel" formnovalidate class="btn">Cerrar</button>
         <button id="login-submit" value="ok" class="btn primary">Ingresar</button>
         <button id="logout-btn" type="button" class="btn danger" hidden>Salir</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <!-- Cota de referencia -->
+  <dialog id="ctrl-dialog">
+    <form id="ctrl-form" method="dialog">
+      <h2 id="ctrl-dialog-title">Cota de referencia</h2>
+      <label class="field">Nombre <input name="nombre" placeholder="ej: Mojón IGN Plaza 25 de Mayo" /></label>
+      <label class="field">Cota oficial (m IGN) <input name="cota" type="number" step="0.01" required /></label>
+      <label class="field">Fuente <input name="fuente" placeholder="ej: plano municipal, IGN, relevamiento propio" /></label>
+      <p class="hint" id="ctrl-model"></p>
+      <menu class="row space">
+        <button type="button" id="ctrl-delete" class="btn danger">Eliminar</button>
+        <span class="grow"></span>
+        <button value="cancel" formnovalidate class="btn">Cancelar</button>
+        <button value="ok" class="btn primary">Guardar</button>
       </menu>
     </form>
   </dialog>

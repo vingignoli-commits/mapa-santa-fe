@@ -1,0 +1,12 @@
+{
+ "fuente": "Copernicus DEM GLO-30 (ESA), terreno estimado quitando edificios y vegetación",
+ "atribucion": "© DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, provisto bajo COPERNICUS por la Unión Europea y la ESA",
+ "codificacion": "terrarium",
+ "north": -31.48,
+ "west": -60.85,
+ "dx": 0.0002777777777777778,
+ "dy": 0.0002777777777777778,
+ "w": 1080,
+ "h": 1152,
+ "error_tipico_m": 1.5
+}

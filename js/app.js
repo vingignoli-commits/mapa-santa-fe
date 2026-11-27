@@ -5,8 +5,11 @@ import {
 } from './store.js';
 import { TerrainLayer, HYPSO_STOPS } from './terrain.js';
 import {
-  dem, initDEM, setSmoothing, getElevation, project, sampleGlobal, cellIndexGlobal, MODEL_BBOX, SMOOTHING,
+  dem, initDEM, setSmoothing, getElevation, sampleLatLng, cellIndex, SMOOTHING, setControls, correctionAt,
 } from './dem.js';
+
+// Área cubierta por el modelo de terreno (también se usa para buscar defensas en OpenStreetMap).
+const MODEL_BBOX = { south: -31.80, west: -60.85, north: -31.48, east: -60.55 };
 import { computeFlood, stageToLevel } from './flood.js';
 import { ICON_GROUPS, iconHtml } from './icons.js';
 import { esc, fmtNum, parseValue, download, readFile, parseCSV, toCSV, debounce } from './utils.js';
@@ -27,6 +30,7 @@ const cfg = Object.assign(defaultConfig(), state.current || {});
 cfg.filters = Object.assign(emptyFilters(), cfg.filters);
 cfg.overlays = Object.assign(defaultConfig().overlays, cfg.overlays);
 state.campos = state.campos || [];
+state.controles = state.controles || [];
 cfg.flood = Object.assign(defaultFlood(), cfg.flood);
 cfg.terrain = Object.assign(defaultConfig().terrain, cfg.terrain);
 state.hydro = Object.assign(defaultHydro(), state.hydro);
@@ -95,15 +99,106 @@ function onModelChanged() {
   runFlood();
 }
 
+function renderDemStatus() {
+  if (!dem.meta) return;
+  const n = dem.controls.filter((c) => c.modelo != null).length;
+  $('#dem-status').innerHTML = `Terreno: Copernicus 30 m sin edificios ni árboles (error típico ±1–2 m).` +
+    (n ? ` <b>Ajustado con ${n} cota${n === 1 ? '' : 's'} de referencia.</b>` : ' Cargá cotas de referencia para ajustarlo.');
+}
+
 initDEM().then(() => {
-  const st = dem.stats;
-  const pct = (n) => fmtNum((100 * n) / st.total, 2);
-  $('#dem-status').textContent = `Modelo depurado listo: ${pct(st.outOfRange)} % de celdas con valores imposibles y ${pct(st.spikes)} % con picos fueron corregidas. Altura aproximada (±2–3 m).`;
+  setControls(state.controles);
+  renderDemStatus();
+  renderControls();
   onModelChanged();
 }).catch((err) => {
   console.error(err);
   $('#dem-status').textContent = 'No se pudo descargar el modelo de elevación. Revisá la conexión y recargá la página.';
 });
+
+/* ------------------------------------------------------------------ */
+/* Cotas de referencia (calibración del modelo)                        */
+/* ------------------------------------------------------------------ */
+const controlLayer = L.layerGroup().addTo(map);
+function renderControls() {
+  controlLayer.clearLayers();
+  const byId = new Map(dem.controls.map((c) => [c.id, c]));
+  if (cfg.overlays.controles) {
+    for (const c of state.controles) {
+      const info = byId.get(c.id);
+      const dif = info?.diferencia;
+      L.marker([c.lat, c.lng], {
+        icon: L.divIcon({ className: 'ctrl-icon', iconSize: [0, 0], html: `<span class="ctrl-pin">▲ ${fmtNum(c.cota, 2)}</span>` }),
+        title: c.nombre, draggable: true,
+      }).bindPopup(() => `<div class="popup"><h3>${esc(c.nombre)}</h3><table>
+          <tr><td>Cota oficial</td><td><b>${fmtNum(c.cota, 2)} m</b></td></tr>
+          <tr><td>Modelo sin ajustar</td><td>${info?.modelo != null ? fmtNum(info.modelo, 2) + ' m' : '—'}</td></tr>
+          <tr><td>Diferencia</td><td>${dif != null ? (dif > 0 ? '+' : '') + fmtNum(dif, 2) + ' m' : '—'}</td></tr>
+          ${c.fuente ? `<tr><td>Fuente</td><td>${esc(c.fuente)}</td></tr>` : ''}</table>
+          <div class="btns"><button data-act="ctrl-edit" data-id="${esc(c.id)}">Editar</button></div></div>`)
+        .on('dragend', (e) => {
+          const p = e.target.getLatLng();
+          c.lat = +p.lat.toFixed(6); c.lng = +p.lng.toFixed(6);
+          onControlsChanged();
+        })
+        .addTo(controlLayer);
+    }
+  }
+  const list = $('#ctrl-list');
+  if (!list) return;
+  list.innerHTML = state.controles.length ? state.controles.map((c) => {
+    const info = byId.get(c.id), dif = info?.diferencia;
+    const cls = dif == null ? '' : Math.abs(dif) <= 0.5 ? 'ok' : Math.abs(dif) <= 1.5 ? 'mid' : 'bad';
+    return `<li data-act="ctrl-zoom" data-id="${esc(c.id)}">
+      <div class="main"><div>${esc(c.nombre)}</div><div class="meta">oficial ${fmtNum(c.cota, 2)} m · modelo ${info?.modelo != null ? fmtNum(info.modelo, 2) : '—'} m</div></div>
+      <span class="dif ${cls}">${dif != null ? (dif > 0 ? '+' : '') + fmtNum(dif, 2) : ''}</span>
+      <span class="actions"><button data-act="ctrl-edit" data-id="${esc(c.id)}" title="Editar">✎</button></span></li>`;
+  }).join('') : '<li class="empty">Sin cotas de referencia. Hacé clic en el mapa → "Cargar cota conocida".</li>';
+  const difs = dem.controls.map((c) => c.diferencia).filter((d) => d != null);
+  $('#ctrl-summary').textContent = difs.length
+    ? `Diferencia promedio del modelo: ${fmtNum(difs.reduce((a, b) => a + b, 0) / difs.length, 2)} m; máxima ${fmtNum(Math.max(...difs.map(Math.abs)), 2)} m.`
+    : '';
+}
+function onControlsChanged() {
+  save(state);
+  setControls(state.controles);
+  renderDemStatus();
+  renderControls();
+  onModelChanged();
+}
+const ctrlDlg = $('#ctrl-dialog'), ctrlForm = $('#ctrl-form');
+let editingCtrl = null;
+function openControlDialog(c, latlng) {
+  editingCtrl = c ? { c } : { c: null, lat: latlng[0], lng: latlng[1] };
+  $('#ctrl-dialog-title').textContent = c ? 'Editar cota de referencia' : 'Nueva cota de referencia';
+  ctrlForm.nombre.value = c?.nombre || '';
+  ctrlForm.cota.value = c?.cota ?? '';
+  ctrlForm.fuente.value = c?.fuente || '';
+  const lat = c ? c.lat : latlng[0], lng = c ? c.lng : latlng[1];
+  const m = sampleLatLng(lat, lng) - correctionAt(lat, lng);
+  $('#ctrl-model').textContent = Number.isFinite(m) ? `El modelo sin ajustar da ${fmtNum(m, 2)} m en este lugar.` : '';
+  $('#ctrl-delete').hidden = !c;
+  map.closePopup();
+  ctrlDlg.showModal();
+}
+ctrlForm.addEventListener('submit', (e) => {
+  if (e.submitter?.value !== 'ok' || !editingCtrl) return;
+  const data = { nombre: ctrlForm.nombre.value.trim() || 'Cota de referencia', cota: +ctrlForm.cota.value, fuente: ctrlForm.fuente.value.trim() };
+  if (!Number.isFinite(data.cota)) { e.preventDefault(); return toast('Ingresá la cota en metros'); }
+  if (editingCtrl.c) Object.assign(editingCtrl.c, data);
+  else state.controles.push({ id: uid(), lat: +editingCtrl.lat.toFixed(6), lng: +editingCtrl.lng.toFixed(6), ...data });
+  editingCtrl = null;
+  onControlsChanged();
+  toast('Cota de referencia guardada: el modelo se ajustó');
+});
+$('#ctrl-delete').onclick = () => {
+  const c = editingCtrl?.c;
+  if (!c || !confirm(`¿Eliminar la cota de referencia "${c.nombre}"?`)) return;
+  state.controles = state.controles.filter((x) => x !== c);
+  editingCtrl = null;
+  ctrlDlg.close();
+  onControlsChanged();
+};
 
 /* ------------------------------------------------------------------ */
 /* Inundación: ríos, defensas, ingresos de agua                        */
@@ -145,10 +240,9 @@ const runFlood = debounce(async () => {
 function floodDepthAt(lat, lng) {
   const r = floodState.result;
   if (!r || !cfg.overlays.flood) return 0;
-  const p = project([lat, lng]);
-  const c = cellIndexGlobal(p.x, p.y);
+  const c = cellIndex(lat, lng);
   if (c < 0 || !(r.surface[c] > 0)) return 0;
-  const d = r.surface[c] - sampleGlobal(p.x, p.y);
+  const d = r.surface[c] - sampleLatLng(lat, lng);
   return d > 0 ? d : 0;
 }
 const poiDepth = (f) => floodDepthAt(f.geometry.coordinates[1], f.geometry.coordinates[0]);
@@ -1431,13 +1525,15 @@ function showPointInfo(ll, title = '') {
     ${title ? `<h3>${esc(title.split(',')[0])}</h3>` : ''}
     <div>Cota del terreno: <b class="cota-val">calculando…</b></div>
     <div class="hint">${ll.lat.toFixed(6)}, ${ll.lng.toFixed(6)}</div>
-    <div class="btns"><button data-act="add-poi-at" data-lat="${ll.lat}" data-lng="${ll.lng}">➕ Agregar punto aquí</button></div>
+    <div class="btns"><button data-act="add-poi-at" data-lat="${ll.lat}" data-lng="${ll.lng}">➕ Agregar punto aquí</button>
+      <button data-act="add-ctrl-at" data-lat="${ll.lat}" data-lng="${ll.lng}">△ Cargar cota conocida</button></div>
   </div>`).openOn(map);
   getElevation(ll).then((z) => {
     const el = popup.getElement()?.querySelector('.cota-val');
     if (!el) return;
     if (z === null) { el.textContent = 'fuera del área del modelo'; return; }
-    el.textContent = fmtNum(z) + ' m (modelo, ±2–3 m)';
+    const corr = correctionAt(ll.lat, ll.lng);
+    el.textContent = fmtNum(z) + (Math.abs(corr) >= 0.05 ? ` m (ajustada ${corr > 0 ? '+' : ''}${fmtNum(corr, 2)} m por cotas de referencia)` : ' m (modelo de terreno, ±1–2 m)');
     const d = floodDepthAt(ll.lat, ll.lng);
     if (d > 0) el.insertAdjacentHTML('afterend', ` <span style="color:#1e64dc">(bajo el agua: ${fmtNum(d, 2)} m)</span>`);
   }).catch(() => {
@@ -1478,6 +1574,9 @@ document.addEventListener('click', (e) => {
   if (act === 'edit-poi') { e.stopPropagation(); openPoiDialog(state.pois.find((f) => f.properties.id === id)); }
   else if (act === 'zoom-poi') zoomToPoi(id);
   else if (act === 'add-poi-at') openPoiDialog(null, [+el.dataset.lat, +el.dataset.lng]);
+  else if (act === 'add-ctrl-at') openControlDialog(null, [+el.dataset.lat, +el.dataset.lng]);
+  else if (act === 'ctrl-edit') openControlDialog(state.controles.find((c) => c.id === id));
+  else if (act === 'ctrl-zoom') { const c = state.controles.find((x) => x.id === id); if (c) map.setView([c.lat, c.lng], Math.max(map.getZoom(), 16)); }
   else if (act === 'cat-edit') openCategoryDialog(state.categories.find((c) => c.id === id));
   else if (act === 'field-edit') openFieldDialog(state.campos.find((c) => c.clave === el.dataset.key));
 });
@@ -1485,7 +1584,7 @@ document.addEventListener('click', (e) => {
 /* ------------------------------------------------------------------ */
 /* Controles de capas                                                  */
 /* ------------------------------------------------------------------ */
-for (const k of ['pois', 'influencia', 'heat', 'contours', 'hypso', 'flood']) {
+for (const k of ['pois', 'influencia', 'controles', 'heat', 'contours', 'hypso', 'flood']) {
   $('#ov-' + k).addEventListener('change', (e) => {
     cfg.overlays[k] = e.target.checked;
     persist();
@@ -1506,7 +1605,7 @@ const onTerrainInput = () => {
 
 function syncAllControls() {
   $(`#base-layers input[value="${cfg.base}"]`) && ($(`#base-layers input[value="${cfg.base}"]`).checked = true);
-  for (const k of ['pois', 'influencia', 'heat', 'contours', 'hypso', 'flood']) $('#ov-' + k).checked = !!cfg.overlays[k];
+  for (const k of ['pois', 'influencia', 'controles', 'heat', 'contours', 'hypso', 'flood']) $('#ov-' + k).checked = !!cfg.overlays[k];
   $('#contour-interval').value = String(cfg.terrain.interval);
   $('#hypso-min').value = cfg.terrain.min; $('#hypso-max').value = cfg.terrain.max;
   $('#terrain-opacity').value = cfg.terrain.opacity;
@@ -1546,6 +1645,7 @@ function refreshView() {
   updateHeat();
   renderDefenses();
   renderSeeds();
+  renderControls();
   runFlood();
   renderImpact();
   updateFilterSummary();
@@ -1615,6 +1715,9 @@ function scheduleSyncStatus() {
 
 function afterDataReplaced() {
   saveLocal(state);
+  state.controles = state.controles || [];
+  if (dem.meta) { setControls(state.controles); renderDemStatus(); onModelChanged(); }
+  renderControls();
   renderDataLayers();
   refreshData();
   ensureCotas();

@@ -29,6 +29,7 @@ const COLLECTIONS = {
     },
   },
   defensas: { get: (s) => s.defensas, set: (s, v) => { s.defensas = v; }, id: (d) => d.id },
+  controles: { get: (s) => s.controles, set: (s, v) => { s.controles = v; }, id: (c) => c.id },
   categories: { get: (s) => s.categories, set: (s, v) => { s.categories = v; }, id: (c) => c.id, ordered: true },
   campos: { get: (s) => s.campos, set: (s, v) => { s.campos = v; }, id: (c) => c.clave, ordered: true },
   scenarios: { get: (s) => s.scenarios, set: (s, v) => { s.scenarios = v; }, id: (x) => x.id, ordered: true },
@@ -44,7 +45,7 @@ const COLLECTIONS = {
     id: (c) => c.id,
   },
 };
-const LABELS = { pois: 'punto', defensas: 'defensa', categories: 'categoría', campos: 'campo', scenarios: 'escenario', dataLayers: 'capa', config: 'configuración' };
+const LABELS = { controles: 'cota', pois: 'punto', defensas: 'defensa', categories: 'categoría', campos: 'campo', scenarios: 'escenario', dataLayers: 'capa', config: 'configuración' };
 
 export const sync = {
   token: null,

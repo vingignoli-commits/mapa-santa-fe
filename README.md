@@ -13,7 +13,7 @@ servidor web y se puede publicar gratis en GitHub Pages.
 | **Mapa base** | Calles de OpenStreetMap, CARTO claro/oscuro, satélite (Esri) y topográfico (OpenTopoMap). |
 | **Búsqueda** | Buscador de calles, direcciones y lugares dentro de Santa Fe (Nominatim / OSM). |
 | **Cotas** | Clic en cualquier punto → cota del terreno. La barra inferior muestra la cota bajo el cursor. |
-| **Relieve** | Curvas de nivel (1–10 m), hipsometría (color por altura) y opacidad ajustable, calculadas sobre un modelo de elevación **depurado** (ver abajo). Suavizado bajo / medio / alto. |
+| **Relieve** | Curvas de nivel (1–10 m), hipsometría (color por altura) y opacidad ajustable, sobre un modelo de **terreno** (sin edificios ni árboles) que se puede ajustar con **cotas de referencia** oficiales. |
 | **Inundación** | Simulación por **altura del río**: hidrómetro del Puerto de Santa Fe para el Paraná/Setúbal (cota = cero 8,20 m IGN + altura) y cota propia opcional para el Salado. El agua avanza desde el cauce solo por terreno conectado y más bajo que el río, y es frenada por las **defensas** (cargadas de OpenStreetMap o dibujadas, con cota de coronamiento opcional). Lista los puntos afectados con su profundidad. |
 | **Puntos de interés** | Agregar, editar, mover (arrastrando) y eliminar puntos con nombre, categoría, **ícono**, **criticidad** (baja / media / alta / crítica, con anillo de color), **área de influencia**, descripción, etiquetas, cota y datos. |
 | **Categorías** | Color, ícono (74 íconos de mapa o un emoji) y área de influencia: sin área, radio fijo, o calculado desde un dato del punto (ej. superficie del microbasural × factor, con mínimo y máximo). |
@@ -48,7 +48,9 @@ Cada push a `main` publica el sitio.
 index.html            Interfaz (panel lateral con pestañas + mapa)
 css/styles.css        Estilos (modo claro/oscuro, responsive)
 js/app.js             Lógica principal: capas, puntos, filtros, calor, escenarios, importación
-js/dem.js             Descarga y depuración del modelo de elevación; cota en cualquier punto
+js/dem.js             Modelo de terreno: carga, suavizado, cota en cualquier punto y ajuste por cotas de referencia
+data/mde/             Modelo de terreno de Santa Fe (Copernicus GLO-30 procesado) y máscara de agua
+tools/generar_mde.py  Genera data/mde/ a partir de Copernicus
 js/flood.js           Simulación de inundación por altura del río, con defensas
 js/sync.js            Datos compartidos: lectura y publicación en data/proyecto.json vía la API de GitHub
 js/config.js          Repositorio, rama y archivo donde se guardan los datos compartidos
@@ -106,20 +108,32 @@ Cualquiera que abra el mapa ve lo publicado en `data/proyecto.json`. Para public
 - Después de publicar, otros visitantes ven los cambios al abrir o recargar el mapa (puede demorar hasta un
   minuto por la caché de GitHub).
 
-## Modelo de elevación: cómo se depura
+## Modelo de terreno y cotas
 
-Las teselas [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (AWS Open Data, derivadas de SRTM)
-traen en Santa Fe valores imposibles (picos de −138 m y +48 m), alturas redondeadas al metro y el sesgo de
-edificios y árboles. `js/dem.js` arma una única grilla de ~16 m para toda la zona (sin cortes entre teselas) y:
+El mapa usa un modelo de **terreno** propio, guardado en el repositorio (`data/mde/`), generado con
+[`tools/generar_mde.py`](tools/generar_mde.py) a partir de **Copernicus DEM GLO-30** (ESA/Airbus, ~30 m,
+datos 2011–2015):
 
-1. descarta valores fuera de 3–45 m,
-2. descarta picos que se apartan más de 3 m de la mediana local,
-3. rellena los huecos con sus vecinos,
-4. aplica mediana y suavizado (bajo ≈50 m, medio ≈100 m, alto ≈150 m),
-5. marca como agua permanente lo que está por debajo de 9 m (nivel del río cuando se tomó SRTM, febrero de 2000).
+1. Recorta la zona y marca ríos y lagunas con la máscara de agua oficial del producto.
+2. Quita edificios y arboledas: los modelos satelitales miden la altura de techos y copas (en el centro de
+   Santa Fe daban ~6 m de más). Donde la superficie sobresale, se toma el nivel bajo del entorno (calles,
+   patios, claros); en campo abierto se deja el valor medido.
+3. Suaviza levemente (configurable en *Capas → Suavizado*).
 
-Aun así el error vertical es de ±2–3 m y en zonas con edificación densa el terreno puede aparecer más alto de
-lo real. Para trabajo técnico conviene reemplazarlo por un modelo oficial (IGN MDE-Ar, relevamientos municipales).
+**Precisión**: error típico de ±1–2 m en terreno abierto; puede ser mayor en manzanas muy densas. Es mucho
+mejor que el SRTM usado antes (que en Santa Fe tenía errores de 3 a 6 m), pero no reemplaza un relevamiento.
+
+**Cotas de referencia**: para llevar el modelo a cotas oficiales, cargá puntos con cota conocida (planos
+municipales, mojones del IGN, relevamientos): clic en el mapa → *Cargar cota conocida*. El modelo se ajusta
+alrededor de cada punto (la corrección se desvanece a unos 2 km) y la lista muestra cuánto se equivocaba en
+cada lugar. Las cotas de referencia se publican con los demás datos compartidos.
+
+Para regenerar el modelo (por ejemplo, con otro recorte):
+
+```bash
+pip install numpy tifffile imagecodecs pillow
+python3 tools/generar_mde.py
+```
 
 ## Simulación de inundación: cómo funciona
 
@@ -141,7 +155,7 @@ cruza cuando el nivel del río **supera su cota de coronamiento**. Por defecto t
 
 ## Fuentes de datos
 
-- **Elevación**: Terrain Tiles (AWS / Mapzen), SRTM.
+- **Terreno**: Copernicus DEM GLO-30 © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, provisto bajo COPERNICUS por la Unión Europea y la ESA (procesado para quitar edificios y vegetación).
 - **Calles, lugares y defensas**: © colaboradores de OpenStreetMap (ODbL).
 - **Niveles de referencia**: El Litoral, Mirador Provincial, informes de la inundación 2003 (UNL, pericia hidráulica).
 - Los **puntos de ejemplo** tienen ubicaciones aproximadas; se pueden borrar desde *Datos → Borrar todo* o
@@ -149,7 +163,7 @@ cruza cuando el nivel del río **supera su cota de coronamiento**. Por defecto t
 
 ## Próximos pasos sugeridos
 
-- Importar un MDE oficial (GeoTIFF del IGN o de la Municipalidad) para reemplazar SRTM.
+- Importar un MDE oficial de mayor resolución (IGN MDE-Ar 5 m o relevamiento municipal) para reemplazar Copernicus.
 - Cargar las defensas oficiales con sus cotas de coronamiento.
 - Dibujar polígonos y líneas (zonas, recorridos) además de puntos.
 - Comparación lado a lado de dos escenarios.

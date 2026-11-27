@@ -236,3 +236,13 @@ dialog.wide { width: min(640px, calc(100vw - 32px)); }
 .field-grid .unit { color: var(--muted); font-size: 12px; }
 details summary { cursor: pointer; color: var(--muted); margin: 4px 0; }
 [data-show][hidden] { display: none !important; }
+
+/* Cotas de referencia */
+.ctrl-icon { background: none; border: 0; }
+.ctrl-pin {
+  position: absolute; transform: translate(-50%, -100%); white-space: nowrap;
+  font: 600 11px/1 system-ui, sans-serif; color: #fff; background: #3d2c8d; padding: 3px 5px;
+  border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.4);
+}
+.list .dif { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.list .dif.ok { color: #2b9348; } .list .dif.mid { color: #c98a00; } .list .dif.bad { color: var(--danger); }

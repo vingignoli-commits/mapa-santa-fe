@@ -2,7 +2,7 @@
 // hipsometría, curvas de nivel e inundación. No se descargan teselas propias:
 // cada tesela de pantalla se calcula interpolando la grilla del modelo.
 
-import { dem, initDEM, sampleGlobal, cellIndexGlobal, Z } from './dem.js';
+import { dem, initDEM } from './dem.js';
 
 export const HYPSO_STOPS = [
   [0.00, [38, 115, 77]],
@@ -25,18 +25,33 @@ const HYPSO_LUT = (() => {
 })();
 
 function tileElevation(coords) {
-  const scale = 2 ** (Z - coords.z);
-  const e = new Float32Array(256 * 256);
-  const idx = new Int32Array(256 * 256);
+  const e = new Float32Array(256 * 256).fill(NaN);
+  const idx = new Int32Array(256 * 256).fill(-1);
   const water = new Uint8Array(256 * 256);
+  const m = dem.meta, W = dem.w, H = dem.h, arr = dem.elev;
+  const n = 256 * 2 ** coords.z;
+  // Longitud por columna y latitud por fila (Web Mercator).
+  const fxs = new Float64Array(256);
+  for (let px = 0; px < 256; px++) {
+    const lng = ((coords.x * 256 + px + 0.5) / n) * 360 - 180;
+    fxs[px] = (lng - m.west) / m.dx - 0.5;
+  }
   for (let py = 0; py < 256; py++) {
-    const gy = (coords.y * 256 + py + 0.5) * scale;
+    const yy = (coords.y * 256 + py + 0.5) / n;
+    const lat = (Math.atan(Math.sinh(Math.PI * (1 - 2 * yy))) * 180) / Math.PI;
+    const fy = (m.north - lat) / m.dy - 0.5;
+    if (fy < 0 || fy > H - 1) continue;
+    const y0 = Math.floor(fy), y1 = Math.min(y0 + 1, H - 1), ty = fy - y0, yr = Math.round(fy);
     for (let px = 0; px < 256; px++) {
-      const gx = (coords.x * 256 + px + 0.5) * scale;
+      const fx = fxs[px];
+      if (fx < 0 || fx > W - 1) continue;
+      const x0 = Math.floor(fx), x1 = Math.min(x0 + 1, W - 1), tx = fx - x0;
       const i = py * 256 + px;
-      e[i] = sampleGlobal(gx, gy);
-      idx[i] = cellIndexGlobal(gx, gy);
-      if (idx[i] >= 0) water[i] = dem.water[idx[i]];
+      e[i] = (arr[y0 * W + x0] * (1 - tx) + arr[y0 * W + x1] * tx) * (1 - ty)
+        + (arr[y1 * W + x0] * (1 - tx) + arr[y1 * W + x1] * tx) * ty;
+      const c = yr * W + Math.round(fx);
+      idx[i] = c;
+      water[i] = dem.water[c];
     }
   }
   return { e, idx, water };
@@ -97,7 +112,7 @@ export const TerrainLayer = L.GridLayer.extend({
   options: {
     mode: 'hypso', min: 8, max: 25, interval: 1, flood: null,
     tileSize: 256, opacity: 0.6, minZoom: 9, maxZoom: 20,
-    attribution: 'Elevación: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles (AWS/Mapzen, SRTM)</a>, depurado',
+    attribution: 'Terreno: <a href="https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model">Copernicus DEM GLO-30</a> © DLR, Airbus (procesado)',
   },
   createTile(coords, done) {
     const tile = L.DomUtil.create('canvas', 'leaflet-tile');

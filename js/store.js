@@ -134,7 +134,7 @@ export function defaultFlood() {
 export function sampleScenarios() {
   const base = {
     base: 'osm', view: { center: SANTA_FE.center, zoom: 13 },
-    overlays: { pois: true, influencia: true, heat: false, contours: false, hypso: false, flood: false },
+    overlays: { pois: true, influencia: true, controles: true, heat: false, contours: false, hypso: false, flood: false },
     terrain: { interval: 1, min: 8, max: 25, opacity: 0.6, smoothing: 'medio' },
     flood: defaultFlood(),
     filters: emptyFilters(),
@@ -184,6 +184,7 @@ export function defaultState() {
     dataLayers: [], // { id, nombre, color, visible, geojson }
     hydro: defaultHydro(),
     defensas: [],   // { id, nombre, coords: [[lat,lng],...], cota, activa, origen }
+    controles: [],  // cotas de referencia: { id, nombre, lat, lng, cota, fuente }
     defensasOsmCargadas: false,
     current: null,  // última configuración de UI (mismo formato que un escenario)
   };

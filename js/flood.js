@@ -9,7 +9,7 @@
 // Límites: no modela lluvia, bombeo, desagües, compuertas, tiempos ni caudales; usa el
 // MDE satelital depurado (error vertical de varios metros).
 
-import { dem, initDEM, project, cellSizeMeters } from './dem.js';
+import { dem, initDEM, toGrid, cellSizeMeters } from './dem.js';
 
 /** Altura en el hidrómetro (m) -> cota IGN del agua. */
 export const stageToLevel = (altura, cero) => +cero + +altura;
@@ -28,8 +28,8 @@ function burnDefenses(defenses, defaultCrest) {
     const own = d.cota === '' || d.cota == null || !Number.isFinite(+d.cota) ? null : +d.cota;
     const c = own ?? (Number.isFinite(+defaultCrest) ? +defaultCrest : Infinity);
     const pts = d.coords.map(([lat, lng]) => {
-      const p = project([lat, lng]);
-      return [Math.floor(p.x - dem.ox), Math.floor(p.y - dem.oy)];
+      const g = toGrid(lat, lng);
+      return [Math.round(g.fx), Math.round(g.fy)];
     });
     for (let i = 1; i < pts.length; i++) {
       // Bresenham, con trazo engrosado para que el agua no se filtre en diagonal.
@@ -51,9 +51,9 @@ function burnDefenses(defenses, defaultCrest) {
 }
 
 /** Busca la celda más baja cerca del punto de ingreso (por si el punto no cae justo en el cauce). */
-function snapSeed(lat, lng, radius = 8) {
-  const p = project([lat, lng]);
-  const cx = Math.floor(p.x - dem.ox), cy = Math.floor(p.y - dem.oy);
+function snapSeed(lat, lng, radius = 5) {
+  const g = toGrid(lat, lng);
+  const cx = Math.round(g.fx), cy = Math.round(g.fy);
   let best = -1, bestV = Infinity;
   for (let y = cy - radius; y <= cy + radius; y++) {
     for (let x = cx - radius; x <= cx + radius; x++) {
@@ -78,7 +78,8 @@ export async function computeFlood(rivers, defenses, defaultCrest = 16) {
   const surface = new Float32Array(n);
   const queue = new Int32Array(n);
   const seen = new Uint8Array(n);
-  const cellKm2 = cellSizeMeters() ** 2 / 1e6;
+  const cs = cellSizeMeters();
+  const cellKm2 = (cs.x * cs.y) / 1e6;
   const stats = { rios: {}, totalKm2: 0 };
 
   for (const r of rivers) {
