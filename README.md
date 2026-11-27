@@ -23,7 +23,10 @@ servidor web y se puede publicar gratis en GitHub Pages.
 | **Capas de datos** | Importar GeoJSON o traer datos de OpenStreetMap (hospitales, escuelas, comisarías, bomberos, farmacias, plazas, paradas, bancos, lugares de culto). Se pueden convertir en puntos de interés. |
 | **Datos** | Exportar/importar el proyecto completo (JSON), exportar puntos a GeoJSON o CSV e importar puntos desde CSV. |
 
-Los datos se guardan en el navegador (`localStorage`). Para respaldar o compartir, usá **Datos → Exportar proyecto**.
+**Datos compartidos**: con una base Supabase configurada (ver [SUPABASE.md](SUPABASE.md)), lo que cargan los
+editores autorizados se guarda para todos y se actualiza en tiempo real; los visitantes solo miran.
+Sin configurarla, los datos se guardan solo en cada navegador (`localStorage`). En ambos casos se puede
+respaldar con **Datos → Exportar proyecto**.
 
 ## Uso local
 
@@ -47,11 +50,14 @@ css/styles.css        Estilos (modo claro/oscuro, responsive)
 js/app.js             Lógica principal: capas, puntos, filtros, calor, escenarios, importación
 js/dem.js             Descarga y depuración del modelo de elevación; cota en cualquier punto
 js/flood.js           Simulación de inundación por altura del río, con defensas
+js/cloud.js           Sincronización con la base compartida (Supabase)
+js/config.js          Dirección y clave pública de Supabase
+supabase/esquema.sql  Tablas y permisos de la base compartida
 js/terrain.js         Dibujo de curvas de nivel, hipsometría e inundación
 js/store.js           Estado, datos de ejemplo y persistencia
 js/utils.js           Utilidades (CSV, descargas, formato)
 data/                 Archivos de ejemplo para probar importaciones (CSV y GeoJSON)
-vendor/               Leaflet 1.9.4 y Leaflet.heat 0.2.0 (incluidos, sin depender de CDN)
+vendor/               Leaflet 1.9.4, Leaflet.heat 0.2.0 y supabase-js 2.119.0 (incluidos, sin depender de CDN)
 ```
 
 ## Formato de los puntos
@@ -124,7 +130,6 @@ cruza cuando el nivel del río **supera su cota de coronamiento**. Por defecto t
 - Importar un MDE oficial (GeoTIFF del IGN o de la Municipalidad) para reemplazar SRTM.
 - Cargar las defensas oficiales con sus cotas de coronamiento.
 - Dibujar polígonos y líneas (zonas, recorridos) además de puntos.
-- Backend compartido (por ejemplo Supabase o PostGIS) para que varias personas editen los mismos datos.
 - Comparación lado a lado de dos escenarios.
 
 ## Licencia

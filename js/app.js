@@ -1,5 +1,5 @@
 import {
-  load, save, saveNow, clearSaved, uid, emptyFilters, defaultConfig, defaultHydro, defaultFlood, migrate,
+  load, save as saveLocal, saveNow, clearSaved, uid, emptyFilters, defaultConfig, defaultHydro, defaultFlood, migrate,
   SANTA_FE, SANTA_FE_BBOX,
 } from './store.js';
 import { TerrainLayer, HYPSO_STOPS } from './terrain.js';
@@ -8,6 +8,13 @@ import {
 } from './dem.js';
 import { computeFlood, stageToLevel } from './flood.js';
 import { esc, fmtNum, parseValue, download, readFile, parseCSV, toCSV, debounce } from './utils.js';
+import { cloud, connect as cloudConnect, schedulePush, push as cloudPush, signIn, signOut } from './cloud.js';
+
+/** Guarda en este navegador y, si hay un editor conectado, en la base compartida. */
+function save(s) {
+  saveLocal(s);
+  schedulePush(s);
+}
 
 /* ------------------------------------------------------------------ */
 /* Estado                                                              */
@@ -1019,6 +1026,20 @@ $('#import-project').onchange = async (e) => {
     const s = JSON.parse(await readFile(file));
     const m = migrate(JSON.parse(JSON.stringify(s)));
     if (!m || !Array.isArray(m.pois)) throw new Error('formato desconocido');
+    if (cloud.client) {
+      if (!cloud.editor) return toast('Ingresá como editor para importar un proyecto en la base compartida');
+      if (!confirm('Esto reemplaza los datos del mapa PARA TODOS por los del archivo. ¿Continuar?')) return;
+      Object.assign(state, {
+        pois: m.pois, categories: m.categories, scenarios: m.scenarios, dataLayers: m.dataLayers || [],
+        defensas: m.defensas || [], hydro: { ...defaultHydro(), ...m.hydro }, defensasOsmCargadas: !!m.defensasOsmCargadas,
+      });
+      save(state);
+      renderDataLayers();
+      refreshData();
+      ensureCotas();
+      toast('Proyecto importado y publicado para todos');
+      return;
+    }
     if (!confirm('Esto reemplaza todos los datos actuales por los del archivo. ¿Continuar?')) return;
     saveNow(m);
     location.reload();
@@ -1076,7 +1097,10 @@ $('#import-csv').onchange = async (e) => {
   toast(`${nuevos.length} puntos importados`);
 };
 $('#reset-all').onclick = () => {
-  if (!confirm('Se borrarán todos los puntos, capas y escenarios de este navegador. ¿Continuar?')) return;
+  const msg = cloud.client
+    ? 'Se borrará la copia guardada en este navegador y se volverán a descargar los datos compartidos. ¿Continuar?'
+    : 'Se borrarán todos los puntos, capas y escenarios de este navegador. ¿Continuar?';
+  if (!confirm(msg)) return;
   clearSaved();
   location.reload();
 };
@@ -1264,4 +1288,101 @@ renderDataLayers();
 syncAllControls();
 refreshData();
 ensureCotas();
+
+/* ------------------------------------------------------------------ */
+/* Base compartida (Supabase)                                          */
+/* ------------------------------------------------------------------ */
+function renderCloudStatus(errorMsg) {
+  const btn = $('#cloud-btn'), ban = $('#cloud-banner');
+  if (!cloud.enabled) { btn.hidden = true; ban.hidden = true; return; }
+  btn.hidden = false;
+  btn.classList.toggle('editor', cloud.editor);
+  btn.textContent = cloud.editor ? '✓ Editor' : cloud.user ? 'Sin permiso' : 'Ingresar';
+  btn.title = cloud.user?.email || 'Ingresar para editar';
+  let html, warn = false;
+  if (errorMsg) {
+    html = `No se pudo conectar con la base compartida (${esc(errorMsg)}). Se muestran los datos guardados en este navegador.`;
+    warn = true;
+  } else if (cloud.editor && cloud.empty) {
+    html = 'La base compartida está vacía. <button class="btn small" data-act="cloud-publish">Publicar los datos actuales</button>';
+  } else if (cloud.editor) {
+    html = 'Editando: los cambios se guardan para todos automáticamente.';
+  } else if (cloud.user) {
+    html = `${esc(cloud.user.email)} no está autorizado para editar. Pedile al administrador que agregue tu email.`;
+    warn = true;
+  } else {
+    html = 'Modo lectura: podés explorar y simular, pero lo que cambies no se guarda para los demás. <button class="btn small" data-act="cloud-login">Ingresar</button>';
+  }
+  ban.innerHTML = html;
+  ban.className = 'banner' + (warn ? ' warn' : '');
+  ban.hidden = false;
+}
+
+const onRemoteChange = debounce(() => {
+  saveLocal(state);
+  renderDataLayers();
+  refreshData();
+  ensureCotas();
+}, 200);
+
+function openLogin() {
+  const logged = !!cloud.user;
+  $('#login-in').hidden = logged;
+  $('#login-out').hidden = !logged;
+  $('#login-submit').hidden = logged;
+  $('#logout-btn').hidden = !logged;
+  $('#login-who').textContent = logged
+    ? `Conectado como ${cloud.user.email}${cloud.editor ? ' (editor).' : ' (sin permiso de edición).'}` : '';
+  $('#login-error').hidden = true;
+  $('#login-dialog').showModal();
+}
+$('#cloud-btn').onclick = openLogin;
+$('#cloud-banner').addEventListener('click', async (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  if (el.dataset.act === 'cloud-login') openLogin();
+  if (el.dataset.act === 'cloud-publish') {
+    el.disabled = true;
+    const r = await cloudPush(state);
+    if (!r.error) toast(`Datos publicados (${r.up} elementos)`);
+    renderCloudStatus();
+  }
+});
+$('#login-form').addEventListener('submit', async (e) => {
+  if (e.submitter?.value !== 'ok') return;
+  e.preventDefault();
+  const btn = $('#login-submit');
+  btn.disabled = true;
+  try {
+    await signIn($('#login-email').value.trim(), $('#login-pass').value);
+    $('#login-pass').value = '';
+    $('#login-dialog').close();
+    toast(cloud.editor ? 'Ingresaste como editor' : 'Ingresaste, pero tu email no tiene permiso de edición');
+  } catch (err) {
+    $('#login-error').textContent = err.message;
+    $('#login-error').hidden = false;
+  } finally {
+    btn.disabled = false;
+  }
+});
+$('#logout-btn').onclick = async () => {
+  await signOut();
+  $('#login-dialog').close();
+  toast('Sesión cerrada');
+};
+
+if (cloud.enabled) {
+  renderCloudStatus();
+  cloudConnect(state, {
+    status: () => renderCloudStatus(),
+    remote: onRemoteChange,
+    error: (err) => toast('No se pudo guardar en la base compartida: ' + err.message),
+  }).then((replaced) => {
+    if (replaced) onRemoteChange();
+    renderCloudStatus();
+  }).catch((err) => {
+    console.error(err);
+    renderCloudStatus(err.message);
+  });
+}
 window.mapaSantaFe = { map, state, cfg }; // útil para depurar desde la consola
