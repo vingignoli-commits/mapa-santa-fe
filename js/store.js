@@ -260,6 +260,11 @@ export function save(state) {
   }, 250);
 }
 
+/** ¿Este navegador ya tenía datos guardados? */
+export function hasSaved() {
+  try { return localStorage.getItem(KEY) !== null; } catch { return false; }
+}
+
 export function saveNow(state) {
   clearTimeout(saveTimer);
   localStorage.setItem(KEY, JSON.stringify(state));

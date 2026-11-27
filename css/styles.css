@@ -193,6 +193,7 @@ dialog menu { padding: 0; margin: 12px 0 0; }
 .cloud-btn.editor { border-color: #2b9348; color: #2b9348; }
 .banner { padding: 8px 12px; font-size: 12px; background: var(--hover); border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .banner.warn { color: var(--danger); }
+.banner.pending { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
 .hint.error { color: var(--danger); }
 
 /* Marcadores con ícono */

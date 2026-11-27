@@ -24,10 +24,9 @@ servidor web y se puede publicar gratis en GitHub Pages.
 | **Capas de datos** | Importar GeoJSON o traer datos de OpenStreetMap (hospitales, escuelas, comisarías, bomberos, farmacias, plazas, paradas, bancos, lugares de culto). Se pueden convertir en puntos de interés. |
 | **Datos** | Exportar/importar el proyecto completo (JSON), exportar puntos a GeoJSON o CSV e importar puntos desde CSV. |
 
-**Datos compartidos**: con una base Supabase configurada (ver [SUPABASE.md](SUPABASE.md)), lo que cargan los
-editores autorizados se guarda para todos y se actualiza en tiempo real; los visitantes solo miran.
-Sin configurarla, los datos se guardan solo en cada navegador (`localStorage`). En ambos casos se puede
-respaldar con **Datos → Exportar proyecto**.
+**Datos compartidos**: los puntos, defensas, categorías, campos, escenarios y capas que todos ven se guardan
+en este mismo repositorio, en [`data/proyecto.json`](data/proyecto.json). Los editores publican sus cambios
+desde la app (ver "Editar los datos compartidos"). Cada publicación queda como un commit, con historial completo.
 
 ## Uso local
 
@@ -51,15 +50,15 @@ css/styles.css        Estilos (modo claro/oscuro, responsive)
 js/app.js             Lógica principal: capas, puntos, filtros, calor, escenarios, importación
 js/dem.js             Descarga y depuración del modelo de elevación; cota en cualquier punto
 js/flood.js           Simulación de inundación por altura del río, con defensas
-js/cloud.js           Sincronización con la base compartida (Supabase)
-js/config.js          Dirección y clave pública de Supabase
-supabase/esquema.sql  Tablas y permisos de la base compartida
+js/sync.js            Datos compartidos: lectura y publicación en data/proyecto.json vía la API de GitHub
+js/config.js          Repositorio, rama y archivo donde se guardan los datos compartidos
+data/proyecto.json    Datos compartidos del mapa (se crea con la primera publicación)
 js/terrain.js         Dibujo de curvas de nivel, hipsometría e inundación
 js/icons.js           Íconos de los puntos (selección de Maki, CC0, más ícono de bomba)
 js/store.js           Estado, datos de ejemplo y persistencia
 js/utils.js           Utilidades (CSV, descargas, formato)
 data/                 Archivos de ejemplo para probar importaciones (CSV y GeoJSON)
-vendor/               Leaflet 1.9.4, Leaflet.heat 0.2.0, supabase-js 2.119.0 y licencia de Maki (incluidos, sin depender de CDN)
+vendor/               Leaflet 1.9.4, Leaflet.heat 0.2.0 y licencia de los íconos Maki (incluidos, sin depender de CDN)
 ```
 
 ## Formato de los puntos
@@ -85,6 +84,27 @@ Cada punto es un `Feature` GeoJSON:
 CSV de importación: columnas `lat` y `lon` (o `latitud`/`longitud`), opcionales `nombre`, `categoria`,
 `descripcion`, `tags` (separadas por `;`) y `cota`. Cualquier otra columna se guarda como metadata.
 Ver `data/ejemplo-puntos.csv`.
+
+## Editar los datos compartidos
+
+Cualquiera que abra el mapa ve lo publicado en `data/proyecto.json`. Para publicar cambios:
+
+1. **Tener permiso de escritura en el repositorio.** El dueño agrega a cada editor en GitHub:
+   *Settings → Collaborators → Add people*.
+2. **Crear un token** (cada editor, una sola vez): GitHub → *Settings → Developer settings → Personal access
+   tokens → Fine-grained tokens → Generate new token*. En *Repository access* elegir **Only select
+   repositories → mapa-santa-fe**; en *Permissions → Contents* elegir **Read and write**. Copiar el token.
+3. En el mapa, tocar **Ingresar** (arriba a la derecha) y pegar el token. Queda guardado solo en ese navegador.
+4. Editar normalmente. Arriba del panel aparece "N cambios sin publicar": tocar **Publicar para todos**.
+
+- Los cambios se combinan elemento por elemento: si dos personas editan cosas distintas al mismo tiempo, se
+  guardan las dos. Si editan el mismo punto, queda la última publicación.
+- Mientras no se publican, los cambios quedan en el navegador (sobreviven a recargar la página).
+  **Descartar** vuelve a la versión compartida.
+- Quien no ingresa puede explorar y simular; sus cambios quedan solo en su navegador.
+- Las publicaciones son commits en `main`, así que se puede ver el historial y volver atrás desde GitHub.
+- Después de publicar, otros visitantes ven los cambios al abrir o recargar el mapa (puede demorar hasta un
+  minuto por la caché de GitHub).
 
 ## Modelo de elevación: cómo se depura
 
@@ -136,4 +156,4 @@ cruza cuando el nivel del río **supera su cota de coronamiento**. Por defecto t
 
 ## Licencia
 
-MIT. Leaflet (BSD-2), Leaflet.heat (BSD-2), supabase-js (MIT) y los íconos Maki de Mapbox (CC0) se incluyen con sus licencias.
+MIT. Leaflet (BSD-2), Leaflet.heat (BSD-2) y los íconos Maki de Mapbox (CC0) se incluyen con sus licencias.

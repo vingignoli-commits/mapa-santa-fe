@@ -271,9 +271,10 @@
     <form id="login-form" method="dialog">
       <h2>Ingreso de editores</h2>
       <div id="login-in">
-        <p class="hint">Cualquiera puede ver el mapa. Para guardar cambios que vean todos, ingresá con tu cuenta de editor.</p>
-        <label class="field">Email <input id="login-email" type="email" autocomplete="username" /></label>
-        <label class="field">Contraseña <input id="login-pass" type="password" autocomplete="current-password" /></label>
+        <p class="hint">Cualquiera puede ver el mapa. Para publicar cambios que vean todos, pegá tu token de GitHub (necesita permiso de escritura en este repositorio).</p>
+        <label class="field">Token de GitHub <input id="login-token" type="password" autocomplete="off" placeholder="github_pat_…" /></label>
+        <p class="hint">Cómo crearlo: GitHub → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token. En "Repository access" elegí solo <b>mapa-santa-fe</b> y en "Permissions → Contents" elegí <b>Read and write</b>.</p>
+        <p class="hint">El token queda guardado solo en este navegador. No lo uses en computadoras compartidas.</p>
         <p id="login-error" class="hint error" hidden></p>
       </div>
       <div id="login-out" hidden>
@@ -414,7 +415,6 @@
 
   <script src="vendor/leaflet/leaflet.js"></script>
   <script src="vendor/leaflet.heat/leaflet-heat.js"></script>
-  <script src="vendor/supabase/supabase.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
