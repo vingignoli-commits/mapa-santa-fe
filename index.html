@@ -217,6 +217,19 @@
             <button id="def-cancel" class="btn small">Cancelar</button>
           </div>
         </div>
+        <div id="def-edit-bar" class="draw-bar" hidden>
+          <p><b>Editando: <span id="def-edit-title"></span></b></p>
+          <p class="hint">Arrastrá un vértice para moverlo · arrastrá un punto chico (entre vértices) para agregar uno · clic en un vértice para borrarlo · clic en el mapa para extender desde la punta más cercana. Cerca de otra defensa, el punto se une a ella.</p>
+          <div class="row">
+            <input id="def-edit-name" placeholder="Nombre" />
+            <label><input id="def-edit-cota" type="number" step="0.01" title="Cota de coronamiento. Vacío = cota por defecto" /> m</label>
+          </div>
+          <div class="row">
+            <button id="def-edit-finish" class="btn small primary">Terminar</button>
+            <button id="def-edit-undo" class="btn small">Deshacer</button>
+            <button id="def-edit-cancel" class="btn small">Cancelar</button>
+          </div>
+        </div>
         <ul id="def-list" class="list compact scroll"></ul>
 
         <h2>Ingresos de agua</h2>

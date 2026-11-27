@@ -347,17 +347,19 @@ function renderDefenses() {
   defLayer.clearLayers();
   if (cfg.overlays.defensas || cfg.overlays.flood) {
     for (const d of state.defensas) {
+      if (editingDef?.d === d) continue; // se dibuja en el editor
       const on = d.activa && (cfg.flood.defensas || !cfg.overlays.flood);
-      L.polyline(d.coords, { color: on ? '#8b1a1a' : '#888', weight: on ? 4 : 2, opacity: 0.9, dashArray: on ? null : '4 6', interactive: !drawing })
+      L.polyline(d.coords, { color: on ? '#8b1a1a' : '#888', weight: on ? 4 : 2, opacity: 0.9, dashArray: on ? null : '4 6', interactive: !drawing && !editingDef })
         .bindPopup(() => `<div class="popup"><h3>${esc(d.nombre)}</h3><table>
           <tr><td>Origen</td><td>${esc(d.origen)}${d.tipo ? ' · ' + esc(d.tipo) : ''}</td></tr>
           <tr><td>Longitud</td><td>${fmtNum(lineKm(d.coords), 2)} km</td></tr>
           <tr><td>Cota corona</td><td>${d.cota === null || d.cota === '' || d.cota === undefined ? fmtNum(state.hydro.cotaDefensas, 2) + ' m (por defecto)' : fmtNum(d.cota, 2) + ' m'}</td></tr>
-          <tr><td>Estado</td><td>${d.activa ? 'activa' : 'desactivada'}</td></tr></table></div>`)
+          <tr><td>Estado</td><td>${d.activa ? 'activa' : 'desactivada'}</td></tr></table>
+          <div class="btns"><button data-act="def-edit-pop" data-id="${esc(d.id)}">Editar trazado</button></div></div>`)
         .addTo(defLayer);
     }
     for (const o of openEnds()) {
-      L.circleMarker(o.p, { radius: 8, color: '#fff', weight: 2, fillColor: '#d62828', fillOpacity: 1, interactive: !drawing })
+      L.circleMarker(o.p, { radius: 8, color: '#fff', weight: 2, fillColor: '#d62828', fillOpacity: 1, interactive: !drawing && !editingDef })
         .bindTooltip(`Extremo abierto de "${esc(o.d.nombre)}": el terreno acá está a ${fmtNum(o.z, 1)} m, por debajo de la defensa (${fmtNum(o.crest, 1)} m). El agua puede rodearla: continuá la defensa hasta otra o hasta terreno alto.`, { direction: 'top' })
         .addTo(defLayer);
     }
@@ -374,7 +376,7 @@ function renderDefenses() {
       <div class="main" data-act="def-zoom" data-id="${esc(d.id)}"><div title="${esc(d.nombre)}">${esc(d.nombre)}</div>
         <div class="meta">${esc(d.origen)}${d.tipo ? ' · ' + esc(d.tipo) : ''} · ${fmtNum(lineKm(d.coords), 2)} km${abiertosDe(d) ? ` · <span style="color:var(--danger)">⚠ ${abiertosDe(d)} extremo${abiertosDe(d) > 1 ? 's' : ''} abierto${abiertosDe(d) > 1 ? 's' : ''}</span>` : ''}</div></div>
       <input type="number" step="0.01" placeholder="${fmtNum(state.hydro.cotaDefensas, 2)}" title="Cota de coronamiento propia (m IGN). Vacío = cota por defecto" value="${d.cota ?? ''}" data-act="def-cota" data-id="${esc(d.id)}">
-      <span class="actions"><button data-act="def-del" data-id="${esc(d.id)}" title="Eliminar">✕</button></span>
+      <span class="actions"><button data-act="def-edit" data-id="${esc(d.id)}" title="Editar trazado">✎</button><button data-act="def-del" data-id="${esc(d.id)}" title="Eliminar">✕</button></span>
     </li>`).join('');
 }
 $('#def-list').addEventListener('click', (e) => {
@@ -384,6 +386,7 @@ $('#def-list').addEventListener('click', (e) => {
   if (!d) return;
   if (el.dataset.act === 'def-toggle') { d.activa = el.checked; save(state); renderDefenses(); runFlood(); }
   if (el.dataset.act === 'def-zoom') map.fitBounds(L.latLngBounds(d.coords).pad(0.2));
+  if (el.dataset.act === 'def-edit') startEditDefense(d);
   if (el.dataset.act === 'def-del' && confirm(`¿Eliminar "${d.nombre}"?`)) {
     state.defensas = state.defensas.filter((x) => x !== d);
     save(state); renderDefenses(); runFlood();
@@ -436,8 +439,8 @@ async function loadOsmDefenses() {
 $('#def-osm').onclick = loadOsmDefenses;
 
 let drawing = null;
-/** Al dibujar, un clic cerca (14 px) de un vértice de otra defensa se pega exactamente a él. */
-function snapToDefense(ll) {
+/** Al dibujar o editar, un clic cerca de una punta (20 px) o vértice (14 px) de otra defensa se pega exactamente a él. */
+function snapToDefense(ll, exclude = null) {
   const here = map.latLngToContainerPoint(ll);
   const nearest = (cands, maxPx) => {
     let best = null, bestD = maxPx;
@@ -448,12 +451,106 @@ function snapToDefense(ll) {
     return best;
   };
   // Primero las puntas de las defensas (para cerrar huecos), después cualquier vértice.
-  const ends = state.defensas.filter((d) => d.coords?.length).flatMap((d) => [d.coords[0], d.coords[d.coords.length - 1]]);
+  const others = state.defensas.filter((d) => d !== exclude && d.coords?.length);
+  const ends = others.flatMap((d) => [d.coords[0], d.coords[d.coords.length - 1]]);
   if (drawing?.pts.length > 2) ends.push(drawing.pts[0]); // cerrar el propio trazado
-  const best = nearest(ends, 20) || nearest(state.defensas.flatMap((d) => d.coords), 14);
+  const best = nearest(ends, 20) || nearest(others.flatMap((d) => d.coords), 14);
   if (best) toast('Unido a una defensa existente');
   return best ? [best[0], best[1]] : [+ll.lat.toFixed(6), +ll.lng.toFixed(6)];
 }
+/* ---------- Edición del trazado de una defensa ---------- */
+let editingDef = null; // { d, orig, hist, layer }
+const editLayer = L.layerGroup().addTo(map);
+const vtxIcon = (cls) => L.divIcon({ className: 'vtx-icon', iconSize: [0, 0], html: `<span class="vtx ${cls}"></span>` });
+
+function startEditDefense(d) {
+  if (!d) return;
+  if (drawing) endDrawing();
+  if (editingDef) finishEditDefense();
+  map.closePopup();
+  editingDef = { d, orig: { coords: structuredClone(d.coords), nombre: d.nombre, cota: d.cota }, hist: [] };
+  cfg.overlays.defensas = true; $('#ov-defensas').checked = true;
+  document.querySelector('.tab[data-tab=inundacion]').click();
+  $('#def-edit-title').textContent = d.nombre;
+  $('#def-edit-name').value = d.nombre;
+  $('#def-edit-cota').value = d.cota ?? '';
+  $('#def-edit-cota').placeholder = String(state.hydro.cotaDefensas);
+  $('#def-edit-bar').hidden = false;
+  $('#def-draw').disabled = true;
+  $('.map-wrap').classList.add('drawing');
+  map.doubleClickZoom.disable();
+  renderDefenses();
+  renderEditHandles();
+}
+function pushEditHistory() {
+  editingDef.hist.push(structuredClone(editingDef.d.coords));
+  if (editingDef.hist.length > 100) editingDef.hist.shift();
+}
+function renderEditHandles() {
+  editLayer.clearLayers();
+  if (!editingDef) return;
+  const d = editingDef.d, cs = d.coords;
+  const line = L.polyline(cs, { color: '#d97706', weight: 4, dashArray: '8 6', interactive: false }).addTo(editLayer);
+  // Puntos intermedios: arrastrar uno agrega un vértice.
+  for (let i = 0; i < cs.length - 1; i++) {
+    const mid = [(cs[i][0] + cs[i + 1][0]) / 2, (cs[i][1] + cs[i + 1][1]) / 2];
+    const m = L.marker(mid, { icon: vtxIcon('mid'), draggable: true, title: 'Arrastrar para agregar un vértice' }).addTo(editLayer);
+    m.on('dragstart', () => { pushEditHistory(); cs.splice(i + 1, 0, mid); });
+    m.on('drag', (e) => { const p = e.target.getLatLng(); cs[i + 1] = [p.lat, p.lng]; line.setLatLngs(cs); });
+    m.on('dragend', (e) => { cs[i + 1] = snapToDefense(e.target.getLatLng(), d); renderEditHandles(); });
+  }
+  // Vértices: arrastrar para mover, clic para borrar.
+  cs.forEach((c, i) => {
+    const end = i === 0 || i === cs.length - 1;
+    const m = L.marker(c, { icon: vtxIcon(end ? 'end' : ''), draggable: true, title: end ? 'Punta: arrastrar para mover · clic para borrar' : 'Arrastrar para mover · clic para borrar' }).addTo(editLayer);
+    m.on('dragstart', () => pushEditHistory());
+    m.on('drag', (e) => { const p = e.target.getLatLng(); cs[i] = [p.lat, p.lng]; line.setLatLngs(cs); });
+    m.on('dragend', (e) => { cs[i] = snapToDefense(e.target.getLatLng(), d); renderEditHandles(); });
+    m.on('click', () => {
+      if (cs.length <= 2) return toast('Una defensa necesita al menos dos puntos');
+      pushEditHistory(); cs.splice(i, 1); renderEditHandles();
+    });
+  });
+}
+function extendEditedDefense(ll) {
+  const cs = editingDef.d.coords;
+  const p = snapToDefense(ll, editingDef.d);
+  pushEditHistory();
+  if (map.distance(ll, cs[0]) < map.distance(ll, cs[cs.length - 1])) cs.unshift(p); else cs.push(p);
+  renderEditHandles();
+}
+function closeEditor() {
+  editLayer.clearLayers();
+  editingDef = null;
+  $('#def-edit-bar').hidden = true;
+  $('#def-draw').disabled = false;
+  $('.map-wrap').classList.remove('drawing');
+  map.doubleClickZoom.enable();
+}
+function finishEditDefense() {
+  if (!editingDef) return;
+  const d = editingDef.d;
+  d.nombre = $('#def-edit-name').value.trim() || d.nombre;
+  const c = $('#def-edit-cota').value;
+  d.cota = c === '' ? null : +c;
+  d.coords = d.coords.map(([a, b]) => [+a.toFixed(6), +b.toFixed(6)]);
+  closeEditor();
+  save(state); renderDefenses(); runFlood();
+  toast('Defensa actualizada');
+}
+$('#def-edit-finish').onclick = finishEditDefense;
+$('#def-edit-undo').onclick = () => {
+  if (!editingDef?.hist.length) return toast('No hay nada para deshacer');
+  editingDef.d.coords = editingDef.hist.pop();
+  renderEditHandles();
+};
+$('#def-edit-cancel').onclick = () => {
+  if (!editingDef) return;
+  Object.assign(editingDef.d, structuredClone(editingDef.orig));
+  closeEditor();
+  renderDefenses();
+};
+
 function endDrawing() {
   if (drawing) map.removeLayer(drawing.line);
   drawing = null;
@@ -464,6 +561,7 @@ function endDrawing() {
 }
 $('#def-draw').onclick = () => {
   if (drawing) return;
+  if (editingDef) finishEditDefense();
   if (!cfg.overlays.flood) { cfg.overlays.flood = true; $('#ov-flood').checked = true; refreshView(); }
   drawing = { pts: [], line: L.polyline([], { color: '#8b1a1a', weight: 4, dashArray: '6 6' }).addTo(map) };
   $('#def-draw-bar').hidden = false;
@@ -1605,6 +1703,7 @@ function showPointInfo(ll, title = '') {
   });
 }
 map.on('click', (e) => {
+  if (editingDef) { extendEditedDefense(e.latlng); return; }
   if (drawing) {
     drawing.pts.push(snapToDefense(e.latlng));
     drawing.line.setLatLngs(drawing.pts);
@@ -1637,6 +1736,7 @@ document.addEventListener('click', (e) => {
   if (act === 'edit-poi') { e.stopPropagation(); openPoiDialog(state.pois.find((f) => f.properties.id === id)); }
   else if (act === 'zoom-poi') zoomToPoi(id);
   else if (act === 'add-poi-at') openPoiDialog(null, [+el.dataset.lat, +el.dataset.lng]);
+  else if (act === 'def-edit-pop') startEditDefense(state.defensas.find((d) => d.id === id));
   else if (act === 'add-ctrl-at') openControlDialog(null, [+el.dataset.lat, +el.dataset.lng]);
   else if (act === 'ctrl-edit') openControlDialog(state.controles.find((c) => c.id === id));
   else if (act === 'ctrl-zoom') { const c = state.controles.find((x) => x.id === id); if (c) map.setView([c.lat, c.lng], Math.max(map.getZoom(), 16)); }

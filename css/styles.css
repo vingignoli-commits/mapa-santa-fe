@@ -246,3 +246,14 @@ details summary { cursor: pointer; color: var(--muted); margin: 4px 0; }
 }
 .list .dif { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .list .dif.ok { color: #2b9348; } .list .dif.mid { color: #c98a00; } .list .dif.bad { color: var(--danger); }
+
+/* Edición de defensas */
+.vtx-icon { background: none; border: 0; }
+.vtx {
+  position: absolute; transform: translate(-50%, -50%); display: block;
+  width: 12px; height: 12px; background: #fff; border: 2px solid #d97706; border-radius: 2px; cursor: move;
+  box-shadow: 0 1px 3px rgba(0,0,0,.4);
+}
+.vtx.end { width: 16px; height: 16px; border-radius: 50%; background: #d97706; border-color: #fff; }
+.vtx.mid { width: 9px; height: 9px; border-radius: 50%; opacity: .55; border-width: 1.5px; cursor: copy; }
+.vtx.mid:hover { opacity: 1; }
