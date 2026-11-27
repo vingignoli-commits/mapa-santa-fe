@@ -1,0 +1,1612 @@
+{
+ "version": 3,
+ "actualizado": "2026-11-27T18:13:46.450Z",
+ "autor": "vingignoli-commits",
+ "pois": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.7086,
+     -31.6481
+    ]
+   },
+   "properties": {
+    "id": "4sgb8wgpbpea",
+    "nombre": "Casa de Gobierno",
+    "categoria": "gobierno",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "centro",
+     "patrimonio"
+    ],
+    "meta": {
+     "visitantes_mes": 3000,
+     "prioridad": 2
+    },
+    "creado": "2026-11-27T16:06:24.850Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.7075,
+     -31.6472
+    ]
+   },
+   "properties": {
+    "id": "q3vogliwbpea",
+    "nombre": "Plaza 25 de Mayo",
+    "categoria": "espacio-verde",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "centro",
+     "espacio verde"
+    ],
+    "meta": {
+     "prioridad": 1,
+     "visitantes_mes": 8000
+    },
+    "creado": "2026-11-27T16:06:24.850Z",
+    "modificado": "2026-11-27T17:55:04.703Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.6925,
+     -31.6436
+    ]
+   },
+   "properties": {
+    "id": "s0zfsrsybpea",
+    "nombre": "Puente Colgante",
+    "categoria": "turismo",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "costanera",
+     "patrimonio"
+    ],
+    "meta": {
+     "visitantes_mes": 15000,
+     "prioridad": 1
+    },
+    "creado": "2026-11-27T16:06:24.850Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.7034,
+     -31.6352
+    ]
+   },
+   "properties": {
+    "id": "2b7dtlsrbpea",
+    "nombre": "Estación Belgrano",
+    "categoria": "turismo",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "cultura",
+     "eventos"
+    ],
+    "meta": {
+     "visitantes_mes": 9000,
+     "prioridad": 2
+    },
+    "creado": "2026-11-27T16:06:24.850Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.699,
+     -31.6527
+    ]
+   },
+   "properties": {
+    "id": "24kyorh9bpea",
+    "nombre": "Puerto de Santa Fe",
+    "categoria": "transporte",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "puerto",
+     "costa"
+    ],
+    "meta": {
+     "visitantes_mes": 6000,
+     "prioridad": 2
+    },
+    "creado": "2026-11-27T16:06:24.850Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.701,
+     -31.6418
+    ]
+   },
+   "properties": {
+    "id": "pbs2i3zubpea",
+    "nombre": "Terminal de Ómnibus",
+    "categoria": "transporte",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "transporte"
+    ],
+    "meta": {
+     "visitantes_mes": 40000,
+     "prioridad": 1
+    },
+    "creado": "2026-11-27T16:06:24.850Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.716,
+     -31.6385
+    ]
+   },
+   "properties": {
+    "id": "1vpt2c1kbpea",
+    "nombre": "Hospital J. M. Cullen",
+    "categoria": "salud",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "hospital",
+     "guardia"
+    ],
+    "meta": {
+     "camas": 300,
+     "prioridad": 1
+    },
+    "creado": "2026-11-27T16:06:24.850Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.705,
+     -31.6262
+    ]
+   },
+   "properties": {
+    "id": "8jmk1d7tbpea",
+    "nombre": "Hospital de Niños O. Alassia",
+    "categoria": "salud",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "hospital",
+     "pediatría"
+    ],
+    "meta": {
+     "camas": 150,
+     "prioridad": 1
+    },
+    "creado": "2026-11-27T16:06:24.850Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.673,
+     -31.6405
+    ]
+   },
+   "properties": {
+    "id": "v1ptcwcubpea",
+    "nombre": "Ciudad Universitaria UNL",
+    "categoria": "educacion",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "universidad"
+    ],
+    "meta": {
+     "alumnos": 20000,
+     "prioridad": 2
+    },
+    "creado": "2026-11-27T16:06:24.850Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.708,
+     -31.658
+    ]
+   },
+   "properties": {
+    "id": "4wdjicr1bpea",
+    "nombre": "Parque del Sur",
+    "categoria": "espacio-verde",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "espacio verde"
+    ],
+    "meta": {
+     "prioridad": 3,
+     "visitantes_mes": 7000
+    },
+    "creado": "2026-11-27T16:06:24.850Z",
+    "modificado": "2026-11-27T17:54:45.745Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.718,
+     -31.629
+    ]
+   },
+   "properties": {
+    "id": "py9np67cbpea",
+    "nombre": "Parque Juan de Garay",
+    "categoria": "espacio-verde",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "espacio verde"
+    ],
+    "meta": {
+     "prioridad": 3,
+     "visitantes_mes": 5000
+    },
+    "creado": "2026-11-27T16:06:24.850Z",
+    "modificado": "2026-11-27T17:54:56.426Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.732,
+     -31.62
+    ]
+   },
+   "properties": {
+    "id": "ylqmlwycbpeb",
+    "nombre": "Zona baja oeste (relevamiento)",
+    "categoria": "riesgo",
+    "descripcion": "Punto de ejemplo para escenarios de anegamiento.",
+    "tags": [
+     "salado",
+     "anegamiento"
+    ],
+    "meta": {
+     "prioridad": 1,
+     "familias": 450
+    },
+    "creado": "2026-11-27T16:06:24.851Z",
+    "criticidad": "alta",
+    "modificado": "2026-11-27T17:55:56.041Z",
+    "radio": 500
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.620778,
+     -31.645344
+    ]
+   },
+   "properties": {
+    "id": "lz1uy12xepm3",
+    "nombre": "Bomba 01 terraplen",
+    "categoria": "bombas",
+    "descripcion": "",
+    "tags": [],
+    "meta": {},
+    "creado": "2026-11-27T16:08:45.099Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.668907,
+     -31.702685
+    ]
+   },
+   "properties": {
+    "id": "lgny699p9eep",
+    "nombre": "La boca",
+    "categoria": "riesgo",
+    "criticidad": "critica",
+    "radio": 500,
+    "descripcion": "",
+    "tags": [],
+    "meta": {
+     "prioridad": 1,
+     "familias": 100
+    },
+    "creado": "2026-11-27T17:56:35.761Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.598741,
+     -31.647956
+    ]
+   },
+   "properties": {
+    "id": "96icmfdpauie",
+    "nombre": "Colastine Sur",
+    "categoria": "riesgo",
+    "criticidad": "critica",
+    "radio": 500,
+    "descripcion": "",
+    "tags": [],
+    "meta": {
+     "familias": 50
+    },
+    "creado": "2026-11-27T17:57:43.286Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.614415,
+     -31.641946
+    ]
+   },
+   "properties": {
+    "id": "nxknl102c1b9",
+    "nombre": "San Francisco de Asis y terraplen",
+    "categoria": "bombas",
+    "descripcion": "",
+    "tags": [],
+    "meta": {},
+    "creado": "2026-11-27T17:58:38.757Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.588473,
+     -31.62375
+    ]
+   },
+   "properties": {
+    "id": "x1k6ikuidm3a",
+    "nombre": "Toma de captación ASSA",
+    "categoria": "bombas",
+    "descripcion": "",
+    "tags": [],
+    "meta": {},
+    "creado": "2026-11-27T17:59:52.342Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.618911,
+     -31.642979
+    ]
+   },
+   "properties": {
+    "id": "lpnj43jofops",
+    "nombre": "Velocidad y resistencia",
+    "categoria": "microbasurales",
+    "criticidad": "alta",
+    "radio": 30,
+    "descripcion": "",
+    "tags": [],
+    "meta": {
+     "prioridad": 1
+    },
+    "creado": "2026-11-27T18:01:29.056Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.619147,
+     -31.641038
+    ]
+   },
+   "properties": {
+    "id": "4iywwlafhin4",
+    "nombre": "Canillitas y NS de Guadalupe",
+    "categoria": "microbasurales",
+    "criticidad": "media",
+    "radio": 10,
+    "descripcion": "",
+    "tags": [],
+    "meta": {
+     "prioridad": 2
+    },
+    "creado": "2026-11-27T18:02:54.496Z"
+   }
+  }
+ ],
+ "defensas": [
+  {
+   "id": "ihcr9pk6qczy",
+   "origen": "dibujada",
+   "tipo": "",
+   "nombre": "Terraplen colastine 01",
+   "coords": [
+    [
+     -31.645974,
+     -60.621126
+    ],
+    [
+     -31.644719,
+     -60.620048
+    ],
+    [
+     -31.643933,
+     -60.61934
+    ],
+    [
+     -31.643184,
+     -60.618683
+    ],
+    [
+     -31.643024,
+     -60.618506
+    ],
+    [
+     -31.642917,
+     -60.618289
+    ],
+    [
+     -31.642638,
+     -60.617318
+    ],
+    [
+     -31.642282,
+     -60.616234
+    ],
+    [
+     -31.642186,
+     -60.61588
+    ],
+    [
+     -31.642104,
+     -60.615456
+    ],
+    [
+     -31.642024,
+     -60.614992
+    ],
+    [
+     -31.641978,
+     -60.614753
+    ],
+    [
+     -31.641969,
+     -60.614584
+    ],
+    [
+     -31.641962,
+     -60.614512
+    ],
+    [
+     -31.641165,
+     -60.609756
+    ],
+    [
+     -31.641099,
+     -60.60907
+    ],
+    [
+     -31.641092,
+     -60.608785
+    ],
+    [
+     -31.640958,
+     -60.608209
+    ],
+    [
+     -31.640926,
+     -60.60801
+    ],
+    [
+     -31.640917,
+     -60.607863
+    ],
+    [
+     -31.640926,
+     -60.607324
+    ],
+    [
+     -31.640914,
+     -60.606945
+    ],
+    [
+     -31.64091,
+     -60.60664
+    ],
+    [
+     -31.640917,
+     -60.606302
+    ],
+    [
+     -31.640935,
+     -60.605991
+    ],
+    [
+     -31.640526,
+     -60.604864
+    ],
+    [
+     -31.640444,
+     -60.604521
+    ],
+    [
+     -31.64041,
+     -60.60447
+    ],
+    [
+     -31.640289,
+     -60.604381
+    ],
+    [
+     -31.639953,
+     -60.60378
+    ],
+    [
+     -31.639878,
+     -60.603563
+    ],
+    [
+     -31.637742,
+     -60.599661
+    ],
+    [
+     -31.637692,
+     -60.599532
+    ],
+    [
+     -31.637663,
+     -60.599347
+    ],
+    [
+     -31.637599,
+     -60.599234
+    ],
+    [
+     -31.637541,
+     -60.59906
+    ],
+    [
+     -31.637427,
+     -60.598995
+    ],
+    [
+     -31.637016,
+     -60.598384
+    ],
+    [
+     -31.634532,
+     -60.597021
+    ],
+    [
+     -31.634205,
+     -60.596943
+    ],
+    [
+     -31.633008,
+     -60.596737
+    ],
+    [
+     -31.632403,
+     -60.596614
+    ],
+    [
+     -31.631963,
+     -60.59653
+    ],
+    [
+     -31.631606,
+     -60.596423
+    ],
+    [
+     -31.631257,
+     -60.596254
+    ],
+    [
+     -31.630416,
+     -60.595766
+    ],
+    [
+     -31.630088,
+     -60.595517
+    ],
+    [
+     -31.628975,
+     -60.594752
+    ],
+    [
+     -31.628774,
+     -60.594637
+    ],
+    [
+     -31.628101,
+     -60.594299
+    ],
+    [
+     -31.626934,
+     -60.593738
+    ],
+    [
+     -31.626653,
+     -60.593588
+    ],
+    [
+     -31.626381,
+     -60.593363
+    ],
+    [
+     -31.626278,
+     -60.593255
+    ],
+    [
+     -31.625794,
+     -60.592494
+    ],
+    [
+     -31.624951,
+     -60.590951
+    ],
+    [
+     -31.624835,
+     -60.590683
+    ],
+    [
+     -31.624577,
+     -60.590249
+    ],
+    [
+     -31.623933,
+     -60.588969
+    ],
+    [
+     -31.623777,
+     -60.588784
+    ],
+    [
+     -31.623661,
+     -60.588677
+    ],
+    [
+     -31.623512,
+     -60.588554
+    ],
+    [
+     -31.623343,
+     -60.588452
+    ],
+    [
+     -31.622935,
+     -60.58817
+    ],
+    [
+     -31.622167,
+     -60.587626
+    ],
+    [
+     -31.622037,
+     -60.587516
+    ],
+    [
+     -31.621943,
+     -60.587435
+    ],
+    [
+     -31.621875,
+     -60.587309
+    ],
+    [
+     -31.621356,
+     -60.587164
+    ],
+    [
+     -31.619794,
+     -60.58659
+    ],
+    [
+     -31.619559,
+     -60.586453
+    ],
+    [
+     -31.618147,
+     -60.5857
+    ],
+    [
+     -31.616838,
+     -60.584713
+    ],
+    [
+     -31.61603,
+     -60.584066
+    ],
+    [
+     -31.615893,
+     -60.583884
+    ],
+    [
+     -31.615817,
+     -60.583742
+    ],
+    [
+     -31.615525,
+     -60.583106
+    ],
+    [
+     -31.614342,
+     -60.580169
+    ],
+    [
+     -31.615459,
+     -60.57834
+    ],
+    [
+     -31.615751,
+     -60.577884
+    ],
+    [
+     -31.615939,
+     -60.577664
+    ],
+    [
+     -31.617017,
+     -60.577111
+    ],
+    [
+     -31.617149,
+     -60.576977
+    ],
+    [
+     -31.617154,
+     -60.576709
+    ],
+    [
+     -31.617126,
+     -60.576468
+    ],
+    [
+     -31.616962,
+     -60.575668
+    ],
+    [
+     -31.616948,
+     -60.575346
+    ],
+    [
+     -31.616953,
+     -60.574858
+    ],
+    [
+     -31.616944,
+     -60.574681
+    ],
+    [
+     -31.616898,
+     -60.574504
+    ],
+    [
+     -31.6164,
+     -60.573608
+    ],
+    [
+     -31.615322,
+     -60.570878
+    ],
+    [
+     -31.615189,
+     -60.570577
+    ],
+    [
+     -31.614865,
+     -60.569564
+    ],
+    [
+     -31.614408,
+     -60.568598
+    ],
+    [
+     -31.61317,
+     -60.566484
+    ],
+    [
+     -31.612946,
+     -60.565937
+    ],
+    [
+     -31.612412,
+     -60.564167
+    ],
+    [
+     -31.611315,
+     -60.561372
+    ],
+    [
+     -31.611146,
+     -60.561136
+    ],
+    [
+     -31.610616,
+     -60.560696
+    ],
+    [
+     -31.610429,
+     -60.560621
+    ],
+    [
+     -31.610269,
+     -60.56061
+    ],
+    [
+     -31.605449,
+     -60.561581
+    ],
+    [
+     -31.604243,
+     -60.561994
+    ],
+    [
+     -31.602173,
+     -60.563346
+    ],
+    [
+     -31.601465,
+     -60.564344
+    ]
+   ],
+   "cota": null,
+   "activa": true
+  },
+  {
+   "id": "jpl372cptz3v",
+   "origen": "dibujada",
+   "tipo": "",
+   "nombre": "Terraplen oeste 02",
+   "coords": [
+    [
+     -31.638914,
+     -60.628695
+    ],
+    [
+     -31.638722,
+     -60.62861
+    ],
+    [
+     -31.635269,
+     -60.628245
+    ],
+    [
+     -31.632072,
+     -60.627902
+    ],
+    [
+     -31.631588,
+     -60.627912
+    ],
+    [
+     -31.623722,
+     -60.627462
+    ],
+    [
+     -31.623129,
+     -60.627419
+    ],
+    [
+     -31.617208,
+     -60.618482
+    ],
+    [
+     -31.615144,
+     -60.61595
+    ],
+    [
+     -31.615052,
+     -60.615928
+    ],
+    [
+     -31.612869,
+     -60.613364
+    ],
+    [
+     -31.611352,
+     -60.60992
+    ],
+    [
+     -31.611151,
+     -60.609598
+    ],
+    [
+     -31.610941,
+     -60.609448
+    ],
+    [
+     -31.606646,
+     -60.608547
+    ],
+    [
+     -31.604435,
+     -60.608032
+    ],
+    [
+     -31.604234,
+     -60.607924
+    ],
+    [
+     -31.604207,
+     -60.60771
+    ],
+    [
+     -31.604051,
+     -60.599835
+    ],
+    [
+     -31.604024,
+     -60.598923
+    ],
+    [
+     -31.603923,
+     -60.597882
+    ],
+    [
+     -31.602699,
+     -60.587904
+    ],
+    [
+     -31.602644,
+     -60.587507
+    ],
+    [
+     -31.602416,
+     -60.587132
+    ],
+    [
+     -31.5907,
+     -60.572873
+    ],
+    [
+     -31.590545,
+     -60.572691
+    ],
+    [
+     -31.590508,
+     -60.572423
+    ],
+    [
+     -31.590188,
+     -60.568078
+    ],
+    [
+     -31.590728,
+     -60.565524
+    ],
+    [
+     -31.590993,
+     -60.565073
+    ]
+   ],
+   "cota": null,
+   "activa": true
+  }
+ ],
+ "categories": [
+  {
+   "icono": "hospital",
+   "influencia": {
+    "modo": "ninguno",
+    "radio": 500,
+    "campo": "",
+    "factor": 1,
+    "min": 0,
+    "max": 5000
+   },
+   "id": "salud",
+   "nombre": "Salud",
+   "color": "#e63946"
+  },
+  {
+   "icono": "school",
+   "influencia": {
+    "modo": "ninguno",
+    "radio": 500,
+    "campo": "",
+    "factor": 1,
+    "min": 0,
+    "max": 5000
+   },
+   "id": "educacion",
+   "nombre": "Educación",
+   "color": "#1d6fd8"
+  },
+  {
+   "icono": "town-hall",
+   "influencia": {
+    "modo": "ninguno",
+    "radio": 500,
+    "campo": "",
+    "factor": 1,
+    "min": 0,
+    "max": 5000
+   },
+   "id": "gobierno",
+   "nombre": "Gobierno",
+   "color": "#6a4c93"
+  },
+  {
+   "icono": "bus",
+   "influencia": {
+    "modo": "ninguno",
+    "radio": 500,
+    "campo": "",
+    "factor": 1,
+    "min": 0,
+    "max": 5000
+   },
+   "id": "transporte",
+   "nombre": "Transporte",
+   "color": "#f08c00"
+  },
+  {
+   "icono": "attraction",
+   "influencia": {
+    "modo": "ninguno",
+    "radio": 500,
+    "campo": "",
+    "factor": 1,
+    "min": 0,
+    "max": 5000
+   },
+   "id": "turismo",
+   "nombre": "Turismo / cultura",
+   "color": "#2b9348"
+  },
+  {
+   "icono": "caution",
+   "influencia": {
+    "modo": "ninguno",
+    "radio": 500,
+    "campo": "",
+    "factor": 1,
+    "min": 0,
+    "max": 5000
+   },
+   "id": "riesgo",
+   "nombre": "Riesgo hídrico",
+   "color": "#0096c7"
+  },
+  {
+   "icono": "marker",
+   "influencia": {
+    "modo": "ninguno",
+    "radio": 500,
+    "campo": "",
+    "factor": 1,
+    "min": 0,
+    "max": 5000
+   },
+   "id": "otro",
+   "nombre": "Otro",
+   "color": "#6c757d"
+  },
+  {
+   "id": "microbasurales",
+   "nombre": "Microbasurales",
+   "color": "#7f4f24",
+   "icono": "waste-basket",
+   "influencia": {
+    "modo": "campo",
+    "radio": 500,
+    "campo": "superficie_m2",
+    "factor": 0.5,
+    "min": 30,
+    "max": 400
+   }
+  },
+  {
+   "icono": "bomba",
+   "influencia": {
+    "modo": "ninguno",
+    "radio": 500,
+    "campo": "prioridad",
+    "factor": 1,
+    "min": 0,
+    "max": 5000
+   },
+   "id": "bombas",
+   "nombre": "Bombas",
+   "color": "#291ec8"
+  },
+  {
+   "id": "espacio-verde",
+   "nombre": "Espacio verde",
+   "color": "#009e20",
+   "icono": "park",
+   "influencia": {
+    "modo": "ninguno",
+    "radio": 500,
+    "campo": "prioridad",
+    "factor": 1,
+    "min": 0,
+    "max": 5000
+   }
+  }
+ ],
+ "campos": [
+  {
+   "clave": "prioridad",
+   "nombre": "Prioridad",
+   "tipo": "numero",
+   "unidad": "",
+   "opciones": [],
+   "categorias": []
+  },
+  {
+   "clave": "visitantes_mes",
+   "nombre": "Visitantes por mes",
+   "tipo": "numero",
+   "unidad": "personas",
+   "opciones": [],
+   "categorias": [
+    "turismo",
+    "transporte",
+    "gobierno"
+   ]
+  },
+  {
+   "clave": "camas",
+   "nombre": "Camas",
+   "tipo": "numero",
+   "unidad": "",
+   "opciones": [],
+   "categorias": [
+    "salud"
+   ]
+  },
+  {
+   "clave": "alumnos",
+   "nombre": "Alumnos",
+   "tipo": "numero",
+   "unidad": "",
+   "opciones": [],
+   "categorias": [
+    "educacion"
+   ]
+  },
+  {
+   "clave": "familias",
+   "nombre": "Familias afectadas",
+   "tipo": "numero",
+   "unidad": "",
+   "opciones": [],
+   "categorias": [
+    "riesgo"
+   ]
+  },
+  {
+   "clave": "estado",
+   "nombre": "Estado",
+   "tipo": "lista",
+   "unidad": "",
+   "opciones": [
+    "Funciona",
+    "Funciona parcialmente",
+    "Fuera de servicio"
+   ],
+   "categorias": [
+    "bombas"
+   ]
+  },
+  {
+   "clave": "caudal_m3h",
+   "nombre": "Caudal",
+   "tipo": "numero",
+   "unidad": "m³/h",
+   "opciones": [],
+   "categorias": [
+    "bombas"
+   ]
+  },
+  {
+   "clave": "superficie_m2",
+   "nombre": "Superficie",
+   "tipo": "numero",
+   "unidad": "m²",
+   "opciones": [],
+   "categorias": [
+    "microbasurales"
+   ]
+  },
+  {
+   "clave": "tipo_residuo",
+   "nombre": "Tipo de residuo",
+   "tipo": "lista",
+   "unidad": "",
+   "opciones": [
+    "Domiciliario",
+    "Poda",
+    "Escombros",
+    "Mixto"
+   ],
+   "categorias": [
+    "microbasurales"
+   ]
+  }
+ ],
+ "scenarios": [
+  {
+   "base": "osm",
+   "view": {
+    "center": [
+     -31.6333,
+     -60.7
+    ],
+    "zoom": 13
+   },
+   "overlays": {
+    "pois": true,
+    "heat": false,
+    "contours": false,
+    "hypso": false,
+    "flood": false
+   },
+   "terrain": {
+    "interval": 1,
+    "min": 8,
+    "max": 25,
+    "opacity": 0.6,
+    "smoothing": "medio"
+   },
+   "flood": {
+    "parana": 5.87,
+    "saladoModo": "igual",
+    "salado": 14,
+    "defensas": true
+   },
+   "filters": {
+    "text": "",
+    "tag": "",
+    "hiddenCats": [],
+    "field": "",
+    "op": ">=",
+    "value": "",
+    "zmin": "",
+    "zmax": ""
+   },
+   "heat": {
+    "source": "pois",
+    "weight": "",
+    "radius": 30,
+    "blur": 20,
+    "max": 1
+   },
+   "dataLayers": [],
+   "id": "otavnmvxbpeb",
+   "nombre": "Vista general",
+   "descripcion": "Ciudad completa con puntos de interés."
+  },
+  {
+   "base": "carto",
+   "view": {
+    "center": [
+     -31.6333,
+     -60.7
+    ],
+    "zoom": 13
+   },
+   "overlays": {
+    "pois": true,
+    "heat": false,
+    "contours": false,
+    "hypso": false,
+    "flood": true
+   },
+   "terrain": {
+    "interval": 1,
+    "min": 8,
+    "max": 25,
+    "opacity": 0.6,
+    "smoothing": "medio"
+   },
+   "flood": {
+    "parana": 5.87,
+    "saladoModo": "igual",
+    "salado": 14,
+    "defensas": true
+   },
+   "filters": {
+    "text": "",
+    "tag": "",
+    "hiddenCats": [],
+    "field": "",
+    "op": ">=",
+    "value": "",
+    "zmin": "",
+    "zmax": ""
+   },
+   "heat": {
+    "source": "pois",
+    "weight": "",
+    "radius": 30,
+    "blur": 20,
+    "max": 1
+   },
+   "dataLayers": [],
+   "id": "cb66bngibpeb",
+   "nombre": "Paraná 5,87 m (nov. 2026)",
+   "descripcion": "Altura registrada en el hidrómetro del Puerto el 20/11/2026 (≈14,07 m IGN)."
+  },
+  {
+   "base": "carto",
+   "view": {
+    "center": [
+     -31.6333,
+     -60.7
+    ],
+    "zoom": 13
+   },
+   "overlays": {
+    "pois": true,
+    "heat": false,
+    "contours": false,
+    "hypso": false,
+    "flood": true
+   },
+   "terrain": {
+    "interval": 1,
+    "min": 8,
+    "max": 25,
+    "opacity": 0.6,
+    "smoothing": "medio"
+   },
+   "flood": {
+    "parana": 7.43,
+    "saladoModo": "igual",
+    "salado": 14,
+    "defensas": true
+   },
+   "filters": {
+    "text": "",
+    "tag": "",
+    "hiddenCats": [],
+    "field": "",
+    "op": ">=",
+    "value": "",
+    "zmin": "",
+    "zmax": ""
+   },
+   "heat": {
+    "source": "pois",
+    "weight": "",
+    "radius": 30,
+    "blur": 20,
+    "max": 1
+   },
+   "dataLayers": [],
+   "id": "ah3fmvuobpeb",
+   "nombre": "Paraná 7,43 m (récord 1992)",
+   "descripcion": "Pico histórico de 1992 en el Puerto de Santa Fe (≈15,63 m IGN), con defensas."
+  },
+  {
+   "base": "carto",
+   "view": {
+    "center": [
+     -31.6333,
+     -60.7
+    ],
+    "zoom": 13
+   },
+   "overlays": {
+    "pois": true,
+    "heat": false,
+    "contours": false,
+    "hypso": false,
+    "flood": true
+   },
+   "terrain": {
+    "interval": 1,
+    "min": 8,
+    "max": 25,
+    "opacity": 0.6,
+    "smoothing": "medio"
+   },
+   "flood": {
+    "parana": 5.5,
+    "saladoModo": "propio",
+    "salado": 17.29,
+    "defensas": true
+   },
+   "filters": {
+    "text": "",
+    "tag": "",
+    "hiddenCats": [],
+    "field": "",
+    "op": ">=",
+    "value": "",
+    "zmin": "",
+    "zmax": ""
+   },
+   "heat": {
+    "source": "pois",
+    "weight": "",
+    "radius": 30,
+    "blur": 20,
+    "max": 1
+   },
+   "dataLayers": [],
+   "id": "26m88eelbpeb",
+   "nombre": "Salado 17,29 m (2003)",
+   "descripcion": "Cota del Salado citada en los informes de la inundación de 2003 (sistema IGM)."
+  },
+  {
+   "base": "carto",
+   "view": {
+    "center": [
+     -31.6333,
+     -60.7
+    ],
+    "zoom": 13
+   },
+   "overlays": {
+    "pois": true,
+    "heat": true,
+    "contours": false,
+    "hypso": false,
+    "flood": false
+   },
+   "terrain": {
+    "interval": 1,
+    "min": 8,
+    "max": 25,
+    "opacity": 0.6,
+    "smoothing": "medio"
+   },
+   "flood": {
+    "parana": 5.87,
+    "saladoModo": "igual",
+    "salado": 14,
+    "defensas": true
+   },
+   "filters": {
+    "text": "",
+    "tag": "",
+    "hiddenCats": [],
+    "field": "",
+    "op": ">=",
+    "value": "",
+    "zmin": "",
+    "zmax": ""
+   },
+   "heat": {
+    "source": "pois",
+    "weight": "visitantes_mes",
+    "radius": 45,
+    "blur": 30,
+    "max": 1
+   },
+   "dataLayers": [],
+   "id": "osnashwjbpeb",
+   "nombre": "Calor: visitantes por mes",
+   "descripcion": "Mapa de calor ponderado por la metadata \"visitantes_mes\"."
+  },
+  {
+   "base": "carto",
+   "view": {
+    "center": [
+     -31.6333,
+     -60.7
+    ],
+    "zoom": 13
+   },
+   "overlays": {
+    "pois": true,
+    "heat": false,
+    "contours": true,
+    "hypso": true,
+    "flood": false
+   },
+   "terrain": {
+    "interval": 1,
+    "min": 8,
+    "max": 25,
+    "opacity": 0.6,
+    "smoothing": "medio"
+   },
+   "flood": {
+    "parana": 5.87,
+    "saladoModo": "igual",
+    "salado": 14,
+    "defensas": true
+   },
+   "filters": {
+    "text": "",
+    "tag": "",
+    "hiddenCats": [],
+    "field": "",
+    "op": ">=",
+    "value": "",
+    "zmin": "",
+    "zmax": ""
+   },
+   "heat": {
+    "source": "pois",
+    "weight": "",
+    "radius": 30,
+    "blur": 20,
+    "max": 1
+   },
+   "dataLayers": [],
+   "id": "90bu98udbpeb",
+   "nombre": "Relieve y cotas",
+   "descripcion": "Hipsometría + curvas de nivel cada 1 m."
+  }
+ ],
+ "dataLayers": [],
+ "hydro": {
+  "parana": {
+   "nombre": "Paraná / Setúbal",
+   "cero": 8.2,
+   "ingresos": [
+    [
+     -31.6,
+     -60.66
+    ],
+    [
+     -31.664,
+     -60.703
+    ],
+    [
+     -31.545,
+     -60.64
+    ]
+   ]
+  },
+  "salado": {
+   "nombre": "Salado",
+   "ingresos": [
+    [
+     -31.672,
+     -60.737
+    ]
+   ]
+  },
+  "cotaDefensas": 16
+ },
+ "defensasOsmCargadas": false
+}
