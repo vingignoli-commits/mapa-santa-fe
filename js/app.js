@@ -1,5 +1,6 @@
 import {
   load, save as saveLocal, saveNow, clearSaved, uid, emptyFilters, defaultConfig, defaultHydro, defaultFlood, migrate,
+  CRITICIDAD, registerMissingFields,
   SANTA_FE, SANTA_FE_BBOX,
 } from './store.js';
 import { TerrainLayer, HYPSO_STOPS } from './terrain.js';
@@ -7,6 +8,7 @@ import {
   dem, initDEM, setSmoothing, getElevation, project, sampleGlobal, cellIndexGlobal, MODEL_BBOX, SMOOTHING,
 } from './dem.js';
 import { computeFlood, stageToLevel } from './flood.js';
+import { ICON_GROUPS, iconHtml } from './icons.js';
 import { esc, fmtNum, parseValue, download, readFile, parseCSV, toCSV, debounce } from './utils.js';
 import { cloud, connect as cloudConnect, schedulePush, push as cloudPush, signIn, signOut } from './cloud.js';
 
@@ -22,6 +24,8 @@ function save(s) {
 const state = load();
 const cfg = Object.assign(defaultConfig(), state.current || {});
 cfg.filters = Object.assign(emptyFilters(), cfg.filters);
+cfg.overlays = Object.assign(defaultConfig().overlays, cfg.overlays);
+state.campos = state.campos || [];
 cfg.flood = Object.assign(defaultFlood(), cfg.flood);
 cfg.terrain = Object.assign(defaultConfig().terrain, cfg.terrain);
 state.hydro = Object.assign(defaultHydro(), state.hydro);
@@ -29,7 +33,7 @@ state.defensas = state.defensas || [];
 const persist = () => { state.current = { ...cfg, view: currentView() }; save(state); };
 
 const $ = (sel) => document.querySelector(sel);
-const catById = (id) => state.categories.find((c) => c.id === id) || { id, nombre: id || 'Sin categoría', color: '#888' };
+const catById = (id) => state.categories.find((c) => c.id === id) || { id, nombre: id || 'Sin categoría', color: '#888', icono: 'marker', influencia: { modo: 'ninguno' } };
 
 /* ------------------------------------------------------------------ */
 /* Mapa y capas base                                                   */
@@ -361,22 +365,56 @@ $('#seeds-reset').onclick = () => {
 /* ------------------------------------------------------------------ */
 /* Puntos de interés                                                   */
 /* ------------------------------------------------------------------ */
+const influenceLayer = L.layerGroup().addTo(map);
 const poiLayer = L.layerGroup().addTo(map);
 const markers = new Map(); // id -> marker
 
-function allMetaKeys(numericOnly = false) {
-  const keys = new Set();
-  for (const f of state.pois) {
-    for (const [k, v] of Object.entries(f.properties.meta || {})) {
-      if (!numericOnly || typeof v === 'number') keys.add(k);
-    }
-  }
-  return [...keys].sort();
+/* ---------- Campos, íconos, criticidad, áreas ---------- */
+const fieldByKey = (k) => state.campos.find((c) => c.clave === k);
+const fieldLabel = (k) => {
+  const c = fieldByKey(k);
+  return c ? c.nombre + (c.unidad ? ` (${c.unidad})` : '') : k;
+};
+const fieldsForCategory = (catId) => state.campos.filter((c) => !c.categorias?.length || c.categorias.includes(catId));
+const critById = (id) => CRITICIDAD.find((c) => c.id === id);
+const TIPO_LABEL = { numero: 'Número', texto: 'Texto', lista: 'Lista', si_no: 'Sí / No' };
+
+function fmtField(k, v) {
+  const c = fieldByKey(k);
+  const s = typeof v === 'number' ? v.toLocaleString('es-AR') : String(v);
+  return c?.unidad && typeof v === 'number' ? `${s} ${c.unidad}` : s;
 }
+function allMetaKeys(numericOnly = false) {
+  const keys = state.campos.filter((c) => !numericOnly || c.tipo === 'numero').map((c) => c.clave);
+  return keys.sort((a, b) => fieldLabel(a).localeCompare(fieldLabel(b), 'es'));
+}
+const poiIconKey = (p) => p.icono || catById(p.categoria).icono || 'marker';
+
+/** Radio del área de influencia en metros (0 = sin área). */
+function influenceRadius(f) {
+  const p = f.properties;
+  if (p.radio !== '' && p.radio != null && Number.isFinite(+p.radio)) return Math.max(0, +p.radio);
+  const inf = catById(p.categoria).influencia;
+  if (!inf || inf.modo === 'ninguno') return 0;
+  if (inf.modo === 'fijo') return Math.max(0, +inf.radio || 0);
+  const v = +p.meta?.[inf.campo];
+  if (!Number.isFinite(v) || v <= 0) return 0;
+  const r = v * (Number.isFinite(+inf.factor) ? +inf.factor : 1);
+  return Math.min(+inf.max > 0 ? +inf.max : Infinity, Math.max(+inf.min || 0, r));
+}
+function describeInfluence(cat) {
+  const inf = cat.influencia || {};
+  if (inf.modo === 'fijo') return `radio ${fmtNum(inf.radio, 0)} m`;
+  if (inf.modo === 'campo') return `radio según ${fieldLabel(inf.campo)}`;
+  return 'sin área';
+}
+const chipHtml = (color, key, size = 22) =>
+  `<span class="chip" style="background:${esc(color)};width:${size}px;height:${size}px">${iconHtml(key, Math.round(size * 0.55))}</span>`;
 
 function matches(f) {
   const p = f.properties, F = cfg.filters;
   if (F.hiddenCats.includes(p.categoria)) return false;
+  if ((F.hiddenCrit || []).includes(p.criticidad || 'sin')) return false;
   if (F.text) {
     const hay = [p.nombre, p.descripcion, (p.tags || []).join(' '), ...Object.entries(p.meta || {}).flat()].join(' ').toLowerCase();
     if (!hay.includes(F.text.toLowerCase())) return false;
@@ -403,20 +441,28 @@ function matches(f) {
 const filteredPois = () => state.pois.filter(matches);
 
 function poiPopup(f) {
-  const p = f.properties, c = catById(p.categoria);
+  const p = f.properties, c = catById(p.categoria), cr = critById(p.criticidad);
   const [lng, lat] = f.geometry.coordinates;
-  const meta = Object.entries(p.meta || {}).map(([k, v]) =>
-    `<tr><td>${esc(k)}</td><td>${esc(typeof v === 'number' ? v.toLocaleString('es-AR') : v)}</td></tr>`).join('');
+  const meta = Object.entries(p.meta || {}).filter(([, v]) => v !== '' && v != null).map(([k, v]) =>
+    `<tr><td>${esc(fieldByKey(k)?.nombre || k)}</td><td>${esc(fmtField(k, v))}</td></tr>`).join('');
   const depth = poiDepth(f);
   const flood = depth > 0 ? `<tr><td>Escenario</td><td style="color:#1e64dc"><b>Bajo el agua (${fmtNum(depth, 2)} m)</b></td></tr>` : '';
+  const r = influenceRadius(f);
+  let area = '';
+  if (r > 0) {
+    const here = L.latLng(lat, lng);
+    const inside = state.pois.filter((g) => g !== f && map.distance(here, [g.geometry.coordinates[1], g.geometry.coordinates[0]]) <= r);
+    area = `<tr><td>Área de influencia</td><td>${fmtNum(r, 0)} m · ${inside.length} punto${inside.length === 1 ? '' : 's'} dentro</td></tr>`;
+  }
   return `<div class="popup">
     <h3>${esc(p.nombre)}</h3>
-    <div style="color:${esc(c.color)};font-weight:600">${esc(c.nombre)}</div>
+    <div class="row" style="margin:0">${chipHtml(c.color, poiIconKey(p))}<b style="color:${esc(c.color)}">${esc(c.nombre)}</b>
+      ${cr ? `<span class="crit-badge" style="background:${cr.color}">${esc(cr.nombre)}</span>` : ''}</div>
     ${p.descripcion ? `<p style="margin:6px 0">${esc(p.descripcion)}</p>` : ''}
     ${(p.tags || []).length ? `<div class="tags">${p.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
     <table>
       <tr><td>Cota</td><td>${typeof p.cota === 'number' ? fmtNum(p.cota) + ' m' : '—'}</td></tr>
-      ${flood}${meta}
+      ${area}${flood}${meta}
       <tr><td>Coord.</td><td>${lat.toFixed(5)}, ${lng.toFixed(5)}</td></tr>
     </table>
     <div class="btns">
@@ -427,22 +473,32 @@ function poiPopup(f) {
 }
 
 function poiIcon(f) {
-  const c = catById(f.properties.categoria);
+  const p = f.properties, c = catById(p.categoria), cr = critById(p.criticidad);
+  const s = cr?.id === 'critica' ? 30 : 26;
+  const cls = ['poi-pin', cr ? 'has-crit crit-' + cr.id : '', poiDepth(f) > 0 ? 'flooded' : ''].join(' ');
   return L.divIcon({
-    className: 'poi-icon', iconSize: [16, 16], iconAnchor: [8, 8], popupAnchor: [0, -8],
-    html: `<span class="poi-dot${poiDepth(f) > 0 ? ' flooded' : ''}" style="background:${esc(c.color)}"></span>`,
+    className: 'poi-icon', iconSize: [s, s], iconAnchor: [s / 2, s / 2], popupAnchor: [0, -s / 2],
+    html: `<span class="${cls}" style="width:${s}px;height:${s}px;background:${esc(c.color)};${cr ? `--crit:${cr.color}` : ''}">${iconHtml(poiIconKey(p), Math.round(s * 0.55))}</span>`,
   });
 }
 
 function renderPois() {
   poiLayer.clearLayers();
+  influenceLayer.clearLayers();
   markers.clear();
   const list = filteredPois();
   if (cfg.overlays.pois) {
     for (const f of list) {
       const [lng, lat] = f.geometry.coordinates;
+      if (cfg.overlays.influencia) {
+        const r = influenceRadius(f);
+        if (r > 0) {
+          const cr = critById(f.properties.criticidad), color = cr?.color || catById(f.properties.categoria).color;
+          L.circle([lat, lng], { radius: r, color, weight: 1.5, fillColor: color, fillOpacity: 0.12, dashArray: cr ? null : '5 5', interactive: false }).addTo(influenceLayer);
+        }
+      }
       const m = L.marker([lat, lng], { icon: poiIcon(f), draggable: true, title: f.properties.nombre, riseOnHover: true })
-        .bindPopup(() => poiPopup(f), { maxWidth: 300 });
+        .bindPopup(() => poiPopup(f), { maxWidth: 320 });
       m.on('dragend', async () => {
         const ll = m.getLatLng();
         f.geometry.coordinates = [+ll.lng.toFixed(6), +ll.lat.toFixed(6)];
@@ -464,11 +520,11 @@ function renderPoiList(list) {
   $('#poi-list').innerHTML = list.length ? list
     .slice().sort((a, b) => a.properties.nombre.localeCompare(b.properties.nombre, 'es'))
     .map((f) => {
-      const p = f.properties, c = catById(p.categoria);
+      const p = f.properties, c = catById(p.categoria), cr = critById(p.criticidad);
       return `<li data-act="zoom-poi" data-id="${esc(p.id)}">
-        <span class="swatch" style="background:${esc(c.color)}"></span>
+        ${chipHtml(c.color, poiIconKey(p))}
         <div class="main"><div>${esc(p.nombre)}</div>
-          <div class="meta">${esc(c.nombre)}${typeof p.cota === 'number' ? ' · ' + fmtNum(p.cota) + ' m' : ''}${poiDepth(f) > 0 ? ' · 🌊 ' + fmtNum(poiDepth(f), 2) + ' m' : ''}</div></div>
+          <div class="meta">${esc(c.nombre)}${cr ? ` · <span style="color:${cr.color};font-weight:600">${esc(cr.nombre)}</span>` : ''}${typeof p.cota === 'number' ? ' · ' + fmtNum(p.cota) + ' m' : ''}${poiDepth(f) > 0 ? ' · 🌊 ' + fmtNum(poiDepth(f), 2) + ' m' : ''}</div></div>
         <span class="actions"><button data-act="edit-poi" data-id="${esc(p.id)}" title="Editar">✎</button></span>
       </li>`;
     }).join('') : '<li class="empty">No hay puntos que coincidan con los filtros.</li>';
@@ -487,15 +543,40 @@ async function ensureCotas(features = state.pois, recompute = false) {
   refreshData();
 }
 
+/* ---------- Selector de íconos ---------- */
+let iconPick = null; // callback
+function openIconPicker(current, { allowDefault = false } = {}, cb) {
+  iconPick = cb;
+  $('#icon-default').hidden = !allowDefault;
+  $('#icon-text').value = current?.startsWith?.('txt:') ? current.slice(4) : '';
+  $('#icon-grid').innerHTML = ICON_GROUPS.map(([g, items]) => `<h3>${esc(g)}</h3><div class="grid">${items.map(([k, label]) =>
+    `<button type="button" data-icon="${k}" class="${k === current ? 'selected' : ''}">${chipHtml('#5d6878', k, 30)}${esc(label)}</button>`).join('')}</div>`).join('');
+  $('#icon-dialog').showModal();
+}
+function pickIcon(v) {
+  $('#icon-dialog').close();
+  if (iconPick) iconPick(v);
+  iconPick = null;
+}
+$('#icon-grid').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-icon]');
+  if (b) pickIcon(b.dataset.icon);
+});
+$('#icon-default').onclick = () => pickIcon(null);
+$('#icon-text-ok').onclick = () => {
+  const t = $('#icon-text').value.trim();
+  if (t) pickIcon('txt:' + [...t].slice(0, 2).join(''));
+};
+
 /* ---------- Formulario de punto ---------- */
 const dlg = $('#poi-dialog');
 const form = $('#poi-form');
-let editing = null; // { feature | null, latlng }
+let editing = null; // { feature | null, latlng, icono, autoCota }
 
 function metaRow(k = '', v = '') {
   const div = document.createElement('div');
   div.className = 'meta-row';
-  div.innerHTML = `<input placeholder="campo" value="${esc(k)}" list="meta-keys"><input placeholder="valor" value="${esc(v)}"><button type="button" title="Quitar">✕</button>`;
+  div.innerHTML = `<input placeholder="dato" value="${esc(k)}" list="meta-keys"><input placeholder="valor" value="${esc(v)}"><button type="button" title="Quitar">✕</button>`;
   div.querySelector('button').onclick = () => div.remove();
   return div;
 }
@@ -503,22 +584,77 @@ const metaKeysList = document.createElement('datalist');
 metaKeysList.id = 'meta-keys';
 document.body.appendChild(metaKeysList);
 
+function fieldInput(c, v) {
+  const val = v ?? '';
+  const id = `fi-${c.clave}`;
+  let input;
+  if (c.tipo === 'lista') {
+    const opts = [...new Set([...(c.opciones || []), ...(val !== '' ? [String(val)] : [])])];
+    input = `<select id="${id}" data-key="${esc(c.clave)}"><option value=""></option>${opts.map((o) => `<option ${String(val) === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  } else if (c.tipo === 'si_no') {
+    input = `<select id="${id}" data-key="${esc(c.clave)}"><option value=""></option><option ${val === 'Sí' ? 'selected' : ''}>Sí</option><option ${val === 'No' ? 'selected' : ''}>No</option></select>`;
+  } else {
+    input = `<input id="${id}" data-key="${esc(c.clave)}" ${c.tipo === 'numero' ? 'type="number" step="any"' : ''} value="${esc(val)}">`;
+  }
+  return `<label for="${id}">${esc(c.nombre)}${c.unidad ? ` <span class="unit">(${esc(c.unidad)})</span>` : ''}${input}</label>`;
+}
+function renderMetaSections(catId, meta) {
+  const defs = fieldsForCategory(catId);
+  const shown = new Set(defs.map((c) => c.clave));
+  $('#field-inputs').innerHTML = defs.length ? defs.map((c) => fieldInput(c, meta[c.clave])).join('')
+    : '<p class="hint">Esta categoría no tiene campos. Podés asignarle campos en Puntos → Campos de datos.</p>';
+  const rows = $('#meta-rows');
+  rows.innerHTML = '';
+  const extra = Object.entries(meta).filter(([k]) => !shown.has(k));
+  extra.forEach(([k, v]) => rows.appendChild(metaRow(k, v)));
+  $('#meta-extra').open = extra.length > 0;
+}
+function collectMeta() {
+  const meta = {};
+  for (const el of $('#field-inputs').querySelectorAll('[data-key]')) {
+    const c = fieldByKey(el.dataset.key);
+    if (el.value === '') continue;
+    meta[el.dataset.key] = c?.tipo === 'numero' ? parseValue(el.value) : el.value;
+  }
+  for (const row of $('#meta-rows').children) {
+    const [k, v] = row.querySelectorAll('input');
+    const key = k.value.trim();
+    if (!key) continue;
+    // Si escribieron el nombre visible de un campo, se usa su clave.
+    const byName = state.campos.find((c) => c.nombre.toLowerCase() === key.toLowerCase());
+    meta[byName ? byName.clave : key] = parseValue(v.value);
+  }
+  return meta;
+}
+function updateIconButton() {
+  const cat = catById(form.categoria.value);
+  $('#poi-icon-btn').innerHTML = chipHtml(cat.color, editing?.icono || cat.icono || 'marker', 26);
+}
+function updateRadioHint() {
+  const cat = catById(form.categoria.value);
+  form.radio.placeholder = cat.influencia?.modo === 'fijo' ? String(cat.influencia.radio) : '';
+  $('#poi-radio-hint').textContent = `Área de la categoría: ${describeInfluence(cat)}. Escribí un radio para este punto solo si querés reemplazarla (0 = sin área).`;
+}
+
 async function openPoiDialog(feature, latlng) {
   editing = { feature, latlng: feature ? L.latLng(feature.geometry.coordinates[1], feature.geometry.coordinates[0]) : L.latLng(latlng) };
   const p = feature?.properties || { nombre: '', categoria: state.categories[0]?.id, descripcion: '', tags: [], meta: {} };
+  editing.icono = p.icono || null;
   $('#poi-dialog-title').textContent = feature ? 'Editar punto de interés' : 'Nuevo punto de interés';
   form.categoria.innerHTML = state.categories.map((c) => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join('');
+  form.criticidad.innerHTML = '<option value="">Sin definir</option>' + CRITICIDAD.map((c) => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
   form.nombre.value = p.nombre;
   form.categoria.value = p.categoria;
+  form.criticidad.value = p.criticidad || '';
+  form.radio.value = p.radio ?? '';
   form.descripcion.value = p.descripcion || '';
   form.tags.value = (p.tags || []).join(', ');
   form.cota.value = typeof p.cota === 'number' ? p.cota : '';
   editing.autoCota = p.cotaFuente === 'manual' ? null : (typeof p.cota === 'number' ? p.cota : null);
-  metaKeysList.innerHTML = allMetaKeys().map((k) => `<option value="${esc(k)}">`).join('');
-  const rows = $('#meta-rows');
-  rows.innerHTML = '';
-  const entries = Object.entries(p.meta || {});
-  (entries.length ? entries : [['', '']]).forEach(([k, v]) => rows.appendChild(metaRow(k, v)));
+  metaKeysList.innerHTML = state.campos.map((c) => `<option value="${esc(c.clave)}">${esc(c.nombre)}</option>`).join('');
+  renderMetaSections(p.categoria, { ...(p.meta || {}) });
+  updateIconButton();
+  updateRadioHint();
   $('#poi-delete').hidden = !feature;
   $('#poi-coords').textContent = `Coordenadas: ${editing.latlng.lat.toFixed(6)}, ${editing.latlng.lng.toFixed(6)}`;
   map.closePopup();
@@ -528,39 +664,51 @@ async function openPoiDialog(feature, latlng) {
     getElevation(editing.latlng).then((z) => { if (editing) editing.autoCota = z; if (form.cota.value === '' && z !== null) form.cota.value = z; }).catch(() => {}).finally(() => { form.cota.placeholder = ''; });
   }
 }
-$('#meta-add').onclick = () => $('#meta-rows').appendChild(metaRow());
+$('#meta-add').onclick = () => { $('#meta-extra').open = true; $('#meta-rows').appendChild(metaRow()); };
+form.categoria.addEventListener('change', () => {
+  renderMetaSections(form.categoria.value, collectMeta());
+  updateIconButton();
+  updateRadioHint();
+});
+$('#poi-icon-btn').onclick = () => openIconPicker(editing?.icono || catById(form.categoria.value).icono, { allowDefault: true }, (v) => {
+  if (!editing) return;
+  editing.icono = v;
+  updateIconButton();
+});
 
 form.addEventListener('submit', (e) => {
   if (e.submitter?.value !== 'ok' || !editing) return;
-  const meta = {};
-  for (const row of $('#meta-rows').children) {
-    const [k, v] = row.querySelectorAll('input');
-    if (k.value.trim()) meta[k.value.trim()] = parseValue(v.value);
-  }
   const props = {
     nombre: form.nombre.value.trim(),
     categoria: form.categoria.value,
+    criticidad: form.criticidad.value || undefined,
+    icono: editing.icono || undefined,
+    radio: form.radio.value === '' ? undefined : Math.max(0, +form.radio.value),
     descripcion: form.descripcion.value.trim(),
     tags: form.tags.value.split(',').map((t) => t.trim()).filter(Boolean),
     cota: form.cota.value === '' ? undefined : +form.cota.value,
     cotaFuente: form.cota.value === '' || (editing.autoCota != null && Math.abs(+form.cota.value - editing.autoCota) < 0.05) ? 'modelo' : 'manual',
-    meta,
+    meta: collectMeta(),
   };
+  let target;
   if (editing.feature) {
-    Object.assign(editing.feature.properties, props, { modificado: new Date().toISOString() });
+    target = editing.feature;
+    Object.assign(target.properties, props, { modificado: new Date().toISOString() });
   } else {
-    state.pois.push({
+    target = {
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [+editing.latlng.lng.toFixed(6), +editing.latlng.lat.toFixed(6)] },
       properties: { id: uid(), ...props, creado: new Date().toISOString() },
-    });
+    };
+    state.pois.push(target);
   }
-  const created = editing.feature || state.pois[state.pois.length - 1];
+  for (const k of ['criticidad', 'icono', 'radio', 'cota']) if (target.properties[k] === undefined) delete target.properties[k];
   editing = null;
+  const nuevos = registerMissingFields(state);
   save(state);
   refreshData();
-  if (typeof created.properties.cota !== 'number') ensureCotas([created]);
-  toast('Punto guardado');
+  if (typeof target.properties.cota !== 'number') ensureCotas([target]);
+  toast(nuevos ? `Punto guardado (${nuevos} campo${nuevos > 1 ? 's' : ''} nuevo${nuevos > 1 ? 's' : ''})` : 'Punto guardado');
 });
 $('#poi-delete').onclick = () => {
   if (!editing?.feature || !confirm(`¿Eliminar "${editing.feature.properties.nombre}"?`)) return;
@@ -592,33 +740,161 @@ $('#poi-fit').onclick = () => {
 function renderCategories() {
   const counts = {};
   state.pois.forEach((f) => { counts[f.properties.categoria] = (counts[f.properties.categoria] || 0) + 1; });
-  $('#cat-list').innerHTML = state.categories.map((c) => `<li>
-      <input type="color" value="${esc(c.color)}" data-act="cat-color" data-id="${esc(c.id)}" aria-label="Color de ${esc(c.nombre)}">
-      <div class="main"><div>${esc(c.nombre)}</div></div>
-      <span class="meta">${counts[c.id] || 0}</span>
-      <span class="actions">${c.id !== 'otro' ? `<button data-act="cat-del" data-id="${esc(c.id)}" title="Eliminar">✕</button>` : ''}</span>
+  $('#cat-list').innerHTML = state.categories.map((c) => `<li data-act="cat-edit" data-id="${esc(c.id)}" title="Editar categoría">
+      ${chipHtml(c.color, c.icono || 'marker')}
+      <div class="main"><div>${esc(c.nombre)}</div><div class="meta">${counts[c.id] || 0} puntos · ${esc(describeInfluence(c))}</div></div>
+      <span class="actions"><button data-act="cat-edit" data-id="${esc(c.id)}" title="Editar">✎</button></span>
     </li>`).join('');
 }
-$('#cat-list').addEventListener('input', (e) => {
-  if (e.target.dataset.act !== 'cat-color') return;
-  catById(e.target.dataset.id).color = e.target.value;
-  save(state);
-  renderPois(); renderFilterCats(); updateHeat();
+const catDlg = $('#cat-dialog'), catForm = $('#cat-edit-form');
+let editingCat = null; // { cat | null, icono }
+function syncCatModo() {
+  catForm.querySelectorAll('[data-show]').forEach((el) => { el.hidden = el.dataset.show !== catForm.modo.value; });
+}
+function openCategoryDialog(cat) {
+  const inf = { modo: 'ninguno', radio: 500, campo: '', factor: 1, min: 0, max: 5000, ...(cat?.influencia || {}) };
+  editingCat = { cat, icono: cat?.icono || 'marker' };
+  $('#cat-dialog-title').textContent = cat ? 'Editar categoría' : 'Nueva categoría';
+  catForm.nombre.value = cat?.nombre || '';
+  catForm.color.value = cat?.color || '#6a4c93';
+  catForm.modo.value = inf.modo;
+  catForm.radio.value = inf.radio;
+  const numericos = state.campos.filter((c) => c.tipo === 'numero');
+  catForm.campo.innerHTML = numericos.length
+    ? numericos.map((c) => `<option value="${esc(c.clave)}">${esc(fieldLabel(c.clave))}</option>`).join('')
+    : '<option value="">(no hay campos numéricos)</option>';
+  catForm.campo.value = inf.campo || numericos[0]?.clave || '';
+  catForm.factor.value = inf.factor;
+  catForm.min.value = inf.min;
+  catForm.max.value = inf.max;
+  $('#cat-delete').hidden = !cat || cat.id === 'otro';
+  $('#cat-icon-btn').innerHTML = chipHtml(catForm.color.value, editingCat.icono, 26);
+  syncCatModo();
+  catDlg.showModal();
+}
+catForm.modo.addEventListener('change', syncCatModo);
+catForm.color.addEventListener('input', () => { $('#cat-icon-btn').innerHTML = chipHtml(catForm.color.value, editingCat.icono, 26); });
+$('#cat-icon-btn').onclick = () => openIconPicker(editingCat.icono, {}, (v) => {
+  editingCat.icono = v || 'marker';
+  $('#cat-icon-btn').innerHTML = chipHtml(catForm.color.value, editingCat.icono, 26);
 });
-$('#cat-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const nombre = $('#cat-name').value.trim();
-  if (!nombre) return;
-  let id = nombre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || uid();
-  if (state.categories.some((c) => c.id === id)) id += '-' + uid().slice(0, 4);
-  state.categories.push({ id, nombre, color: $('#cat-color').value });
-  $('#cat-name').value = '';
+$('#cat-new').onclick = () => openCategoryDialog(null);
+catForm.addEventListener('submit', (e) => {
+  if (e.submitter?.value !== 'ok' || !editingCat) return;
+  const data = {
+    nombre: catForm.nombre.value.trim(), color: catForm.color.value, icono: editingCat.icono,
+    influencia: {
+      modo: catForm.modo.value, radio: +catForm.radio.value || 0, campo: catForm.campo.value,
+      factor: catForm.factor.value === '' ? 1 : +catForm.factor.value, min: +catForm.min.value || 0, max: +catForm.max.value || 0,
+    },
+  };
+  if (editingCat.cat) Object.assign(editingCat.cat, data);
+  else {
+    let id = data.nombre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || uid();
+    if (state.categories.some((c) => c.id === id)) id += '-' + uid().slice(0, 4);
+    state.categories.push({ id, ...data });
+  }
+  editingCat = null;
   save(state);
   refreshData();
+  toast('Categoría guardada');
 });
+$('#cat-delete').onclick = () => {
+  const c = editingCat?.cat;
+  if (!c || !confirm(`¿Eliminar la categoría "${c.nombre}"? Sus puntos pasan a "Otro".`)) return;
+  ensureOtherCategory();
+  state.pois.forEach((f) => { if (f.properties.categoria === c.id) f.properties.categoria = 'otro'; });
+  state.categories = state.categories.filter((x) => x.id !== c.id);
+  state.campos.forEach((fd) => { fd.categorias = (fd.categorias || []).filter((x) => x !== c.id); });
+  cfg.filters.hiddenCats = cfg.filters.hiddenCats.filter((x) => x !== c.id);
+  editingCat = null;
+  catDlg.close();
+  save(state);
+  refreshData();
+};
 function ensureOtherCategory() {
-  if (!state.categories.some((c) => c.id === 'otro')) state.categories.push({ id: 'otro', nombre: 'Otro', color: '#6c757d' });
+  if (!state.categories.some((c) => c.id === 'otro')) {
+    state.categories.push({ id: 'otro', nombre: 'Otro', color: '#6c757d', icono: 'marker', influencia: { modo: 'ninguno', radio: 500, campo: '', factor: 1, min: 0, max: 5000 } });
+  }
 }
+
+/* ---------- Campos de datos ---------- */
+const fieldUsage = (k) => state.pois.filter((f) => f.properties.meta && f.properties.meta[k] !== undefined && f.properties.meta[k] !== '').length;
+function renderFields() {
+  $('#field-list').innerHTML = state.campos.length ? state.campos
+    .slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+    .map((c) => {
+      const cats = c.categorias?.length ? c.categorias.map((id) => catById(id).nombre).join(', ') : 'todas las categorías';
+      return `<li data-act="field-edit" data-key="${esc(c.clave)}" title="Editar campo">
+        <div class="main"><div>${esc(c.nombre)}${c.unidad ? ` <span class="meta">(${esc(c.unidad)})</span>` : ''}</div>
+          <div class="meta">${TIPO_LABEL[c.tipo] || c.tipo} · ${fieldUsage(c.clave)} puntos · ${esc(cats)}</div></div>
+        <span class="actions"><button data-act="field-edit" data-key="${esc(c.clave)}" title="Editar">✎</button></span>
+      </li>`;
+    }).join('') : '<li class="empty">No hay campos. Creá uno o cargá datos en un punto.</li>';
+}
+const fieldDlg = $('#field-dialog'), fieldForm = $('#field-form');
+let editingField = null;
+const slug = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+function syncFieldTipo() {
+  fieldForm.querySelectorAll('[data-show]').forEach((el) => { el.hidden = el.dataset.show !== fieldForm.tipo.value; });
+}
+function openFieldDialog(fd) {
+  editingField = fd;
+  $('#field-dialog-title').textContent = fd ? 'Editar campo' : 'Nuevo campo';
+  fieldForm.nombre.value = fd?.nombre || '';
+  fieldForm.unidad.value = fd?.unidad || '';
+  fieldForm.tipo.value = fd?.tipo || 'numero';
+  fieldForm.clave.value = fd?.clave || '';
+  fieldForm.clave.readOnly = !!fd;
+  fieldForm.clave.title = fd ? 'La clave no se puede cambiar: los datos de los puntos están guardados con ella.' : 'minúsculas, números y _';
+  fieldForm.opciones.value = (fd?.opciones || []).join(', ');
+  $('#field-cats').innerHTML = state.categories.map((c) => `<label class="check">
+    <input type="checkbox" value="${esc(c.id)}" ${fd?.categorias?.includes(c.id) ? 'checked' : ''}> ${chipHtml(c.color, c.icono || 'marker', 18)} ${esc(c.nombre)}</label>`).join('');
+  const n = fd ? fieldUsage(fd.clave) : 0;
+  $('#field-usage').textContent = fd ? `Cargado en ${n} punto${n === 1 ? '' : 's'}.` : '';
+  $('#field-delete').hidden = !fd;
+  syncFieldTipo();
+  fieldDlg.showModal();
+}
+fieldForm.tipo.addEventListener('change', syncFieldTipo);
+fieldForm.nombre.addEventListener('input', () => { if (!editingField) fieldForm.clave.value = slug(fieldForm.nombre.value); });
+$('#field-new').onclick = () => openFieldDialog(null);
+fieldForm.addEventListener('submit', (e) => {
+  if (e.submitter?.value !== 'ok') return;
+  const clave = editingField ? editingField.clave : slug(fieldForm.clave.value || fieldForm.nombre.value);
+  if (!clave) { e.preventDefault(); return toast('Escribí un nombre para el campo'); }
+  if (!editingField && state.campos.some((c) => c.clave === clave)) { e.preventDefault(); return toast(`Ya existe un campo con la clave "${clave}"`); }
+  const data = {
+    clave, nombre: fieldForm.nombre.value.trim(), tipo: fieldForm.tipo.value, unidad: fieldForm.unidad.value.trim(),
+    opciones: fieldForm.opciones.value.split(',').map((o) => o.trim()).filter(Boolean),
+    categorias: [...$('#field-cats').querySelectorAll('input:checked')].map((i) => i.value),
+  };
+  if (editingField) {
+    if (data.tipo === 'numero' && editingField.tipo !== 'numero') {
+      state.pois.forEach((f) => { const m = f.properties.meta; if (m && m[clave] !== undefined) m[clave] = parseValue(String(m[clave])); });
+    }
+    Object.assign(editingField, data);
+  } else state.campos.push(data);
+  editingField = null;
+  save(state);
+  refreshData();
+  toast('Campo guardado');
+});
+$('#field-delete').onclick = () => {
+  const fd = editingField;
+  if (!fd) return;
+  const n = fieldUsage(fd.clave);
+  if (!confirm(n ? `¿Eliminar el campo "${fd.nombre}"? Se borra el dato en los ${n} puntos que lo tienen.` : `¿Eliminar el campo "${fd.nombre}"?`)) return;
+  state.pois.forEach((f) => { if (f.properties.meta) delete f.properties.meta[fd.clave]; });
+  state.campos = state.campos.filter((c) => c !== fd);
+  if (cfg.filters.field === fd.clave) cfg.filters.field = '';
+  if (cfg.heat.weight === fd.clave) cfg.heat.weight = '';
+  editingField = null;
+  fieldDlg.close();
+  save(state);
+  refreshData();
+  toast('Campo eliminado');
+};
 
 /* ------------------------------------------------------------------ */
 /* Filtros                                                             */
@@ -626,13 +902,17 @@ function ensureOtherCategory() {
 function renderFilterCats() {
   $('#f-cats').innerHTML = state.categories.map((c) => `<label class="check">
     <input type="checkbox" value="${esc(c.id)}" ${cfg.filters.hiddenCats.includes(c.id) ? '' : 'checked'}>
-    <span class="swatch" style="background:${esc(c.color)}"></span> ${esc(c.nombre)}</label>`).join('');
+    ${chipHtml(c.color, c.icono || 'marker', 18)} ${esc(c.nombre)}</label>`).join('');
+  const hc = cfg.filters.hiddenCrit || [];
+  $('#f-crit').innerHTML = [...CRITICIDAD, { id: 'sin', nombre: 'Sin definir', color: '#9aa5b4' }].map((c) => `<label class="check">
+    <input type="checkbox" value="${c.id}" ${hc.includes(c.id) ? '' : 'checked'}>
+    <span class="swatch" style="background:${c.color}"></span> ${esc(c.nombre)}</label>`).join('');
 }
 function renderFilterOptions() {
   const tags = [...new Set(state.pois.flatMap((f) => f.properties.tags || []))].sort();
   $('#tag-options').innerHTML = tags.map((t) => `<option value="${esc(t)}">`).join('');
   const sel = $('#f-field');
-  sel.innerHTML = '<option value="">(campo)</option>' + allMetaKeys().map((k) => `<option>${esc(k)}</option>`).join('');
+  sel.innerHTML = '<option value="">(campo)</option>' + allMetaKeys().map((k) => `<option value="${esc(k)}">${esc(fieldLabel(k))}</option>`).join('');
   sel.value = cfg.filters.field;
 }
 function syncFilterControls() {
@@ -652,6 +932,7 @@ const onFilterChange = debounce(() => {
   F.field = $('#f-field').value; F.op = $('#f-op').value; F.value = $('#f-value').value;
   F.zmin = $('#f-zmin').value; F.zmax = $('#f-zmax').value;
   F.hiddenCats = [...$('#f-cats').querySelectorAll('input')].filter((i) => !i.checked).map((i) => i.value);
+  F.hiddenCrit = [...$('#f-crit').querySelectorAll('input')].filter((i) => !i.checked).map((i) => i.value);
   persist();
   refreshView();
 }, 150);
@@ -671,6 +952,7 @@ function heatFeatures() {
   return pointFeatures(dl.geojson).map((f) => ({ f, props: f.properties || {} }));
 }
 function heatWeightOptions() {
+  if (cfg.heat.source === 'pois') return allMetaKeys(true);
   const keys = new Set();
   for (const { props } of heatFeatures()) {
     for (const [k, v] of Object.entries(props)) if (typeof parseValue(v) === 'number') keys.add(k);
@@ -684,7 +966,7 @@ function renderHeatControls() {
   if (![...src.options].some((o) => o.value === cfg.heat.source)) cfg.heat.source = 'pois';
   src.value = cfg.heat.source;
   const w = $('#heat-weight');
-  w.innerHTML = '<option value="">(sin peso: densidad de puntos)</option>' + heatWeightOptions().map((k) => `<option>${esc(k)}</option>`).join('');
+  w.innerHTML = '<option value="">(sin peso: densidad de puntos)</option>' + heatWeightOptions().map((k) => `<option value="${esc(k)}">${esc(cfg.heat.source === 'pois' ? fieldLabel(k) : k)}</option>`).join('');
   w.value = cfg.heat.weight;
   if (w.value !== cfg.heat.weight) cfg.heat.weight = '';
   for (const k of ['radius', 'blur', 'max']) {
@@ -833,6 +1115,7 @@ $('#data-layers').addEventListener('click', (e) => {
         };
       });
       state.pois.push(...nuevos);
+      registerMissingFields(state);
       save(state); refreshData(); ensureCotas(nuevos);
       toast(`${nuevos.length} puntos agregados`);
       break;
@@ -947,7 +1230,7 @@ function describeScenario(s) {
   if (o.hypso) parts.push('hipsometría');
   if (o.heat) parts.push('calor' + (s.heat.weight ? ` (${s.heat.weight})` : ''));
   const f = s.filters || {};
-  if (f.text || f.tag || f.field || (f.hiddenCats || []).length || f.zmin || f.zmax) parts.push('con filtros');
+  if (f.text || f.tag || f.field || (f.hiddenCats || []).length || (f.hiddenCrit || []).length || f.zmin || f.zmax) parts.push('con filtros');
   return parts.join(' · ') || 'solo puntos';
 }
 function renderScenarios() {
@@ -1030,7 +1313,7 @@ $('#import-project').onchange = async (e) => {
       if (!cloud.editor) return toast('Ingresá como editor para importar un proyecto en la base compartida');
       if (!confirm('Esto reemplaza los datos del mapa PARA TODOS por los del archivo. ¿Continuar?')) return;
       Object.assign(state, {
-        pois: m.pois, categories: m.categories, scenarios: m.scenarios, dataLayers: m.dataLayers || [],
+        pois: m.pois, categories: m.categories, campos: m.campos || [], scenarios: m.scenarios, dataLayers: m.dataLayers || [],
         defensas: m.defensas || [], hydro: { ...defaultHydro(), ...m.hydro }, defensasOsmCargadas: !!m.defensasOsmCargadas,
       });
       save(state);
@@ -1053,7 +1336,7 @@ $('#export-geojson').onclick = () => {
 $('#export-csv').onclick = () => {
   const rows = state.pois.map((f) => {
     const p = f.properties;
-    return { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], nombre: p.nombre, categoria: p.categoria, descripcion: p.descripcion, tags: (p.tags || []).join(';'), cota: p.cota ?? '', ...p.meta };
+    return { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], nombre: p.nombre, categoria: p.categoria, criticidad: p.criticidad || '', icono: p.icono || '', radio: p.radio ?? '', descripcion: p.descripcion, tags: (p.tags || []).join(';'), cota: p.cota ?? '', ...p.meta };
   });
   download(`puntos-santa-fe-${stamp()}.csv`, toCSV(rows), 'text/csv');
 };
@@ -1069,7 +1352,9 @@ $('#import-csv').onchange = async (e) => {
   if (!cLat || !cLon) return toast('No encontré columnas de latitud/longitud');
   const cNom = find('nombre', 'name', 'titulo'), cCat = find('categoria', 'category', 'tipo');
   const cDesc = find('descripcion', 'description'), cTags = find('tags', 'etiquetas'), cCota = find('cota', 'altura', 'elevacion');
-  const used = new Set([cLat, cLon, cNom, cCat, cDesc, cTags, cCota].filter(Boolean));
+  const cCrit = find('criticidad'), cIcon = find('icono'), cRadio = find('radio');
+  const used = new Set([cLat, cLon, cNom, cCat, cDesc, cTags, cCota, cCrit, cIcon, cRadio].filter(Boolean));
+  const critId = (v) => CRITICIDAD.find((c) => c.id === v || c.nombre.toLowerCase() === String(v).toLowerCase())?.id;
   ensureOtherCategory();
   const nuevos = [];
   for (const r of rows) {
@@ -1078,7 +1363,7 @@ $('#import-csv').onchange = async (e) => {
     let cat = cCat ? r[cCat] : '';
     let catObj = state.categories.find((c) => c.id === cat || c.nombre.toLowerCase() === String(cat).toLowerCase());
     if (!catObj && cat) {
-      catObj = { id: cat.toLowerCase().replace(/[^a-z0-9]+/g, '-') || uid(), nombre: cat, color: hslToHex(`hsl(${Math.floor(Math.random() * 360)} 65% 45%)`) };
+      catObj = { id: cat.toLowerCase().replace(/[^a-z0-9]+/g, '-') || uid(), nombre: cat, color: hslToHex(`hsl(${Math.floor(Math.random() * 360)} 65% 45%)`), icono: 'marker', influencia: { modo: 'ninguno', radio: 500, campo: '', factor: 1, min: 0, max: 5000 } };
       state.categories.push(catObj);
     }
     const meta = Object.fromEntries(cols.filter((c) => !used.has(c) && r[c] !== '').map((c) => [c, parseValue(r[c])]));
@@ -1088,11 +1373,16 @@ $('#import-csv').onchange = async (e) => {
         id: uid(), nombre: (cNom && r[cNom]) || 'Punto importado', categoria: catObj ? catObj.id : 'otro',
         descripcion: cDesc ? r[cDesc] : '', tags: cTags ? r[cTags].split(/[;,|]/).map((t) => t.trim()).filter(Boolean) : [],
         cota: cCota && r[cCota] !== '' ? +String(r[cCota]).replace(',', '.') : undefined,
+        cotaFuente: cCota && r[cCota] !== '' ? 'manual' : undefined,
+        ...(cCrit && critId(r[cCrit]) ? { criticidad: critId(r[cCrit]) } : {}),
+        ...(cIcon && r[cIcon] ? { icono: r[cIcon] } : {}),
+        ...(cRadio && r[cRadio] !== '' && Number.isFinite(+r[cRadio]) ? { radio: +r[cRadio] } : {}),
         meta, creado: new Date().toISOString(),
       },
     });
   }
   state.pois.push(...nuevos);
+  registerMissingFields(state);
   save(state); refreshData(); ensureCotas(nuevos);
   toast(`${nuevos.length} puntos importados`);
 };
@@ -1194,21 +1484,14 @@ document.addEventListener('click', (e) => {
   if (act === 'edit-poi') { e.stopPropagation(); openPoiDialog(state.pois.find((f) => f.properties.id === id)); }
   else if (act === 'zoom-poi') zoomToPoi(id);
   else if (act === 'add-poi-at') openPoiDialog(null, [+el.dataset.lat, +el.dataset.lng]);
-  else if (act === 'cat-del') {
-    const c = catById(id);
-    if (!confirm(`¿Eliminar la categoría "${c.nombre}"? Sus puntos pasan a "Otro".`)) return;
-    ensureOtherCategory();
-    state.pois.forEach((f) => { if (f.properties.categoria === id) f.properties.categoria = 'otro'; });
-    state.categories = state.categories.filter((x) => x.id !== id);
-    cfg.filters.hiddenCats = cfg.filters.hiddenCats.filter((x) => x !== id);
-    save(state); refreshData();
-  }
+  else if (act === 'cat-edit') openCategoryDialog(state.categories.find((c) => c.id === id));
+  else if (act === 'field-edit') openFieldDialog(state.campos.find((c) => c.clave === el.dataset.key));
 });
 
 /* ------------------------------------------------------------------ */
 /* Controles de capas                                                  */
 /* ------------------------------------------------------------------ */
-for (const k of ['pois', 'heat', 'contours', 'hypso', 'flood']) {
+for (const k of ['pois', 'influencia', 'heat', 'contours', 'hypso', 'flood']) {
   $('#ov-' + k).addEventListener('change', (e) => {
     cfg.overlays[k] = e.target.checked;
     persist();
@@ -1229,7 +1512,7 @@ const onTerrainInput = () => {
 
 function syncAllControls() {
   $(`#base-layers input[value="${cfg.base}"]`) && ($(`#base-layers input[value="${cfg.base}"]`).checked = true);
-  for (const k of ['pois', 'heat', 'contours', 'hypso', 'flood']) $('#ov-' + k).checked = !!cfg.overlays[k];
+  for (const k of ['pois', 'influencia', 'heat', 'contours', 'hypso', 'flood']) $('#ov-' + k).checked = !!cfg.overlays[k];
   $('#contour-interval').value = String(cfg.terrain.interval);
   $('#hypso-min').value = cfg.terrain.min; $('#hypso-max').value = cfg.terrain.max;
   $('#terrain-opacity').value = cfg.terrain.opacity;
@@ -1276,6 +1559,7 @@ function refreshView() {
 /** Redibuja además lo que depende de los datos (listas, opciones). */
 function refreshData() {
   renderCategories();
+  renderFields();
   renderFilterCats();
   renderFilterOptions();
   renderHeatControls();

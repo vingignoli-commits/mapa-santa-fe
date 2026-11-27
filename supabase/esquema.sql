@@ -2,9 +2,9 @@
 -- Pegar completo en Supabase → SQL Editor → New query → Run.
 -- Antes de ejecutar, reemplazá TU_EMAIL@ejemplo.com por tu email (abajo de todo).
 
--- Todos los datos del mapa: puntos, defensas, categorías, escenarios, capas y configuración.
+-- Todos los datos del mapa: puntos, defensas, categorías, campos, escenarios, capas y configuración.
 create table if not exists public.elementos (
-  coleccion  text not null check (coleccion in ('pois', 'defensas', 'categorias', 'escenarios', 'capas', 'config')),
+  coleccion  text not null check (coleccion in ('pois', 'defensas', 'categorias', 'campos', 'escenarios', 'capas', 'config')),
   id         text not null,
   datos      jsonb not null,
   actualizado timestamptz not null default now(),

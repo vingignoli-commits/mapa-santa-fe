@@ -6,25 +6,78 @@ export const SANTA_FE = { center: [-31.6333, -60.7000], zoom: 13 };
 // Límites aproximados del ejido urbano (sur, oeste, norte, este)
 export const SANTA_FE_BBOX = [-31.76, -60.80, -31.53, -60.62];
 
+// Área de influencia de una categoría:
+//   modo 'ninguno' | 'fijo' (radio en metros) | 'campo' (radio = valor del campo × factor,
+//   limitado entre min y max). Cada punto puede tener además un radio propio.
+const sinArea = () => ({ modo: 'ninguno', radio: 500, campo: '', factor: 1, min: 0, max: 5000 });
+
 export const DEFAULT_CATEGORIES = [
-  { id: 'salud', nombre: 'Salud', color: '#e63946' },
-  { id: 'educacion', nombre: 'Educación', color: '#1d6fd8' },
-  { id: 'gobierno', nombre: 'Gobierno', color: '#6a4c93' },
-  { id: 'transporte', nombre: 'Transporte', color: '#f08c00' },
-  { id: 'turismo', nombre: 'Turismo / cultura', color: '#2b9348' },
-  { id: 'riesgo', nombre: 'Riesgo hídrico', color: '#0096c7' },
-  { id: 'otro', nombre: 'Otro', color: '#6c757d' },
+  { id: 'salud', nombre: 'Salud', color: '#e63946', icono: 'hospital', influencia: { ...sinArea(), modo: 'fijo', radio: 1000 } },
+  { id: 'educacion', nombre: 'Educación', color: '#1d6fd8', icono: 'school', influencia: sinArea() },
+  { id: 'gobierno', nombre: 'Gobierno', color: '#6a4c93', icono: 'town-hall', influencia: sinArea() },
+  { id: 'transporte', nombre: 'Transporte', color: '#f08c00', icono: 'bus', influencia: sinArea() },
+  { id: 'turismo', nombre: 'Turismo / cultura', color: '#2b9348', icono: 'attraction', influencia: sinArea() },
+  { id: 'riesgo', nombre: 'Riesgo hídrico', color: '#0096c7', icono: 'caution', influencia: sinArea() },
+  { id: 'bombas', nombre: 'Bombas / desagües', color: '#0b5394', icono: 'bomba', influencia: { ...sinArea(), modo: 'campo', campo: 'caudal_m3h', factor: 0.5, min: 150, max: 1500 } },
+  { id: 'microbasurales', nombre: 'Microbasurales', color: '#7f4f24', icono: 'waste-basket', influencia: { ...sinArea(), modo: 'campo', campo: 'superficie_m2', factor: 0.5, min: 30, max: 400 } },
+  { id: 'otro', nombre: 'Otro', color: '#6c757d', icono: 'marker', influencia: sinArea() },
 ];
+
+// Íconos y áreas por defecto para categorías creadas antes de esta versión.
+const LEGACY_ICONS = { salud: 'hospital', educacion: 'school', gobierno: 'town-hall', transporte: 'bus', turismo: 'attraction', riesgo: 'caution', otro: 'marker' };
+
+// Niveles de criticidad de un punto (por ejemplo: bomba fuera de servicio = crítica).
+export const CRITICIDAD = [
+  { id: 'baja', nombre: 'Baja', color: '#2b9348' },
+  { id: 'media', nombre: 'Media', color: '#e9b200' },
+  { id: 'alta', nombre: 'Alta', color: '#f07800' },
+  { id: 'critica', nombre: 'Crítica', color: '#d62828' },
+];
+
+// Campos de datos (metadata) de los puntos. `clave` es como se guarda; `nombre` es lo que se
+// muestra y se puede cambiar. tipo: 'numero' | 'texto' | 'lista' | 'si_no'.
+// `categorias` vacío = el campo aparece en todas las categorías.
+export function defaultFields() {
+  return [
+    { clave: 'prioridad', nombre: 'Prioridad', tipo: 'numero', unidad: '', opciones: [], categorias: [] },
+    { clave: 'visitantes_mes', nombre: 'Visitantes por mes', tipo: 'numero', unidad: 'personas', opciones: [], categorias: ['turismo', 'transporte', 'gobierno'] },
+    { clave: 'camas', nombre: 'Camas', tipo: 'numero', unidad: '', opciones: [], categorias: ['salud'] },
+    { clave: 'alumnos', nombre: 'Alumnos', tipo: 'numero', unidad: '', opciones: [], categorias: ['educacion'] },
+    { clave: 'familias', nombre: 'Familias afectadas', tipo: 'numero', unidad: '', opciones: [], categorias: ['riesgo'] },
+    { clave: 'estado', nombre: 'Estado', tipo: 'lista', unidad: '', opciones: ['Funciona', 'Funciona parcialmente', 'Fuera de servicio'], categorias: ['bombas'] },
+    { clave: 'caudal_m3h', nombre: 'Caudal', tipo: 'numero', unidad: 'm³/h', opciones: [], categorias: ['bombas'] },
+    { clave: 'superficie_m2', nombre: 'Superficie', tipo: 'numero', unidad: 'm²', opciones: [], categorias: ['microbasurales'] },
+    { clave: 'tipo_residuo', nombre: 'Tipo de residuo', tipo: 'lista', unidad: '', opciones: ['Domiciliario', 'Poda', 'Escombros', 'Mixto'], categorias: ['microbasurales'] },
+  ];
+}
+
+/** Agrega definiciones para claves de metadata usadas en los puntos que no tengan campo. */
+export function registerMissingFields(state) {
+  const known = new Set(state.campos.map((c) => c.clave));
+  const found = new Map();
+  for (const f of state.pois) {
+    for (const [k, v] of Object.entries(f.properties.meta || {})) {
+      if (known.has(k)) continue;
+      const prev = found.get(k);
+      const num = typeof v === 'number';
+      found.set(k, prev === undefined ? num : prev && num);
+    }
+  }
+  for (const [clave, num] of found) {
+    state.campos.push({ clave, nombre: clave.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()), tipo: num ? 'numero' : 'texto', unidad: '', opciones: [], categorias: [] });
+  }
+  return found.size;
+}
 
 export function uid() {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 }
 
-function poi(nombre, categoria, lat, lng, descripcion, tags, meta) {
+function poi(nombre, categoria, lat, lng, descripcion, tags, meta, extra = {}) {
   return {
     type: 'Feature',
     geometry: { type: 'Point', coordinates: [lng, lat] },
-    properties: { id: uid(), nombre, categoria, descripcion, tags, meta, creado: new Date().toISOString() },
+    properties: { id: uid(), nombre, categoria, descripcion, tags, meta, creado: new Date().toISOString(), ...extra },
   };
 }
 
@@ -43,7 +96,9 @@ export function samplePois() {
     poi('Ciudad Universitaria UNL', 'educacion', -31.6405, -60.6730, n, ['universidad'], { alumnos: 20000, prioridad: 2 }),
     poi('Parque del Sur', 'turismo', -31.6580, -60.7080, n, ['espacio verde'], { visitantes_mes: 7000, prioridad: 3 }),
     poi('Parque Juan de Garay', 'turismo', -31.6290, -60.7180, n, ['espacio verde'], { visitantes_mes: 5000, prioridad: 3 }),
-    poi('Zona baja oeste (relevamiento)', 'riesgo', -31.6200, -60.7320, 'Punto de ejemplo para escenarios de anegamiento.', ['salado', 'anegamiento'], { familias: 450, prioridad: 1 }),
+    poi('Zona baja oeste (relevamiento)', 'riesgo', -31.6200, -60.7320, 'Punto de ejemplo para escenarios de anegamiento.', ['salado', 'anegamiento'], { familias: 450, prioridad: 1 }, { criticidad: 'alta' }),
+    poi('Estación de bombeo (ejemplo)', 'bombas', -31.6150, -60.7255, 'Dato ficticio para probar criticidad y área de influencia.', ['desagüe'], { estado: 'Fuera de servicio', caudal_m3h: 1800 }, { criticidad: 'critica' }),
+    poi('Microbasural (ejemplo)', 'microbasurales', -31.6100, -60.7180, 'Dato ficticio: el área crece con la superficie.', ['ambiente'], { superficie_m2: 350, tipo_residuo: 'Mixto' }, { criticidad: 'media' }),
   ];
 }
 
@@ -79,7 +134,7 @@ export function defaultFlood() {
 export function sampleScenarios() {
   const base = {
     base: 'osm', view: { center: SANTA_FE.center, zoom: 13 },
-    overlays: { pois: true, heat: false, contours: false, hypso: false, flood: false },
+    overlays: { pois: true, influencia: true, heat: false, contours: false, hypso: false, flood: false },
     terrain: { interval: 1, min: 8, max: 25, opacity: 0.6, smoothing: 'medio' },
     flood: defaultFlood(),
     filters: emptyFilters(),
@@ -116,13 +171,14 @@ export function sampleScenarios() {
 }
 
 export function emptyFilters() {
-  return { text: '', tag: '', hiddenCats: [], field: '', op: '>=', value: '', zmin: '', zmax: '' };
+  return { text: '', tag: '', hiddenCats: [], hiddenCrit: [], field: '', op: '>=', value: '', zmin: '', zmax: '' };
 }
 
 export function defaultState() {
   return {
-    version: 2,
-    categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
+    version: 3,
+    categories: structuredClone(DEFAULT_CATEGORIES),
+    campos: defaultFields(),
     pois: samplePois(),
     scenarios: sampleScenarios(),
     dataLayers: [], // { id, nombre, color, visible, geojson }
@@ -137,18 +193,39 @@ export function defaultState() {
 // Las cotas de los puntos se recalculan con el modelo depurado.
 export function migrate(s) {
   if (!s || typeof s !== 'object') return null;
-  if (s.version === 2) return s;
+  if (s.version === 3) return s;
+  if (s.version === 2) return toV3(s);
   if (s.version !== 1) return null;
   const OLD_SAMPLES = ['Vista general', 'Inundación: cota 16 m', 'Calor: visitantes por mes', 'Relieve y cotas'];
   const own = (s.scenarios || []).filter((x) => !OLD_SAMPLES.includes(x.nombre));
   for (const sc of own) upgradeConfig(sc);
   if (s.current) upgradeConfig(s.current);
   for (const f of s.pois || []) delete f.properties.cota;
-  return {
+  return toV3({
     ...s, version: 2,
     scenarios: [...sampleScenarios(), ...own],
     hydro: defaultHydro(), defensas: [], defensasOsmCargadas: false,
-  };
+  });
+}
+
+// v2 -> v3: íconos y áreas de influencia en categorías, campos editables, criticidad.
+function toV3(s) {
+  const cats = (s.categories || []).map((c) => ({
+    icono: LEGACY_ICONS[c.id] || 'marker', influencia: sinArea(), ...c,
+  }));
+  for (const def of DEFAULT_CATEGORIES) {
+    if ((def.id === 'bombas' || def.id === 'microbasurales') && !cats.some((c) => c.id === def.id)) {
+      cats.splice(Math.max(0, cats.length - 1), 0, structuredClone(def));
+    }
+  }
+  const s3 = { ...s, version: 3, categories: cats, campos: Array.isArray(s.campos) ? s.campos : [] };
+  const used = new Set((s.pois || []).flatMap((f) => Object.keys(f.properties.meta || {})));
+  for (const f of defaultFields()) {
+    const forNew = f.categorias.some((c) => c === 'bombas' || c === 'microbasurales');
+    if ((used.has(f.clave) || forNew) && !s3.campos.some((c) => c.clave === f.clave)) s3.campos.push(f);
+  }
+  registerMissingFields(s3);
+  return s3;
 }
 
 function upgradeConfig(c) {

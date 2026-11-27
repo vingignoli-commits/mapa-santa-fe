@@ -25,6 +25,7 @@ const COLLECTIONS = {
   },
   defensas: { get: (s) => s.defensas, set: (s, v) => { s.defensas = v; }, id: (d) => d.id, ordered: false },
   categorias: { get: (s) => s.categories, set: (s, v) => { s.categories = v; }, id: (c) => c.id, ordered: true },
+  campos: { get: (s) => s.campos, set: (s, v) => { s.campos = v; }, id: (c) => c.clave, ordered: true },
   escenarios: { get: (s) => s.scenarios, set: (s, v) => { s.scenarios = v; }, id: (x) => x.id, ordered: true },
   capas: { get: (s) => s.dataLayers, set: (s, v) => { s.dataLayers = v; }, id: (d) => d.id, ordered: true },
   config: {

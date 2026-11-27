@@ -15,8 +15,9 @@ servidor web y se puede publicar gratis en GitHub Pages.
 | **Cotas** | Clic en cualquier punto → cota del terreno. La barra inferior muestra la cota bajo el cursor. |
 | **Relieve** | Curvas de nivel (1–10 m), hipsometría (color por altura) y opacidad ajustable, calculadas sobre un modelo de elevación **depurado** (ver abajo). Suavizado bajo / medio / alto. |
 | **Inundación** | Simulación por **altura del río**: hidrómetro del Puerto de Santa Fe para el Paraná/Setúbal (cota = cero 8,20 m IGN + altura) y cota propia opcional para el Salado. El agua avanza desde el cauce solo por terreno conectado y más bajo que el río, y es frenada por las **defensas** (cargadas de OpenStreetMap o dibujadas, con cota de coronamiento opcional). Lista los puntos afectados con su profundidad. |
-| **Puntos de interés** | Agregar, editar, mover (arrastrando) y eliminar puntos con nombre, categoría, descripción, etiquetas, cota y **metadata libre** (campos clave/valor; los numéricos sirven para filtros y mapas de calor). |
-| **Categorías** | Crear categorías con color propio. |
+| **Puntos de interés** | Agregar, editar, mover (arrastrando) y eliminar puntos con nombre, categoría, **ícono**, **criticidad** (baja / media / alta / crítica, con anillo de color), **área de influencia**, descripción, etiquetas, cota y datos. |
+| **Categorías** | Color, ícono (74 íconos de mapa o un emoji) y área de influencia: sin área, radio fijo, o calculado desde un dato del punto (ej. superficie del microbasural × factor, con mínimo y máximo). |
+| **Campos de datos** | Lista editable de los datos de los puntos: nombre visible, unidad, tipo (número, texto, lista de opciones, sí/no) y categorías donde aparecen. Se pueden crear, renombrar y borrar. |
 | **Filtros** | Por texto, etiqueta, categoría, campo de metadata (≥, ≤, =, contiene) y rango de cota. |
 | **Mapa de calor** | Sobre los puntos filtrados o sobre cualquier capa de datos, con peso por un campo numérico, radio, difuminado e intensidad. |
 | **Escenarios** | Guardan vista, mapa base, capas activas, filtros, mapa de calor, curvas y **alturas de los ríos**. Incluye ejemplos: Paraná 5,87 m (nov. 2026), récord 1992 (7,43 m) y Salado 2003 (17,29 m). |
@@ -54,10 +55,11 @@ js/cloud.js           Sincronización con la base compartida (Supabase)
 js/config.js          Dirección y clave pública de Supabase
 supabase/esquema.sql  Tablas y permisos de la base compartida
 js/terrain.js         Dibujo de curvas de nivel, hipsometría e inundación
+js/icons.js           Íconos de los puntos (selección de Maki, CC0, más ícono de bomba)
 js/store.js           Estado, datos de ejemplo y persistencia
 js/utils.js           Utilidades (CSV, descargas, formato)
 data/                 Archivos de ejemplo para probar importaciones (CSV y GeoJSON)
-vendor/               Leaflet 1.9.4, Leaflet.heat 0.2.0 y supabase-js 2.119.0 (incluidos, sin depender de CDN)
+vendor/               Leaflet 1.9.4, Leaflet.heat 0.2.0, supabase-js 2.119.0 y licencia de Maki (incluidos, sin depender de CDN)
 ```
 
 ## Formato de los puntos
@@ -134,4 +136,4 @@ cruza cuando el nivel del río **supera su cota de coronamiento**. Por defecto t
 
 ## Licencia
 
-MIT. Leaflet (BSD-2) y Leaflet.heat (BSD-2) se incluyen en `vendor/` con sus licencias.
+MIT. Leaflet (BSD-2), Leaflet.heat (BSD-2), supabase-js (MIT) y los íconos Maki de Mapbox (CC0) se incluyen con sus licencias.

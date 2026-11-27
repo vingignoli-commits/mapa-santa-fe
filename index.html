@@ -39,6 +39,7 @@
 
         <h2>Capas de información</h2>
         <label class="check"><input type="checkbox" id="ov-pois" checked /> Puntos de interés</label>
+        <label class="check"><input type="checkbox" id="ov-influencia" checked /> Áreas de influencia de los puntos</label>
         <label class="check"><input type="checkbox" id="ov-heat" /> Mapa de calor</label>
 
         <h2>Relieve y cotas</h2>
@@ -96,12 +97,14 @@
         <ul id="poi-list" class="list"></ul>
 
         <h2>Categorías</h2>
+        <p class="hint">Cada categoría define color, ícono y área de influencia de sus puntos. Tocá una para editarla.</p>
         <ul id="cat-list" class="list compact"></ul>
-        <form id="cat-form" class="row">
-          <input id="cat-name" placeholder="Nueva categoría" required />
-          <input id="cat-color" type="color" value="#6a4c93" aria-label="Color" />
-          <button class="btn">Agregar</button>
-        </form>
+        <button id="cat-new" class="btn small">+ Nueva categoría</button>
+
+        <h2>Campos de datos</h2>
+        <p class="hint">Los datos que se cargan en cada punto (caudal, superficie, estado…). Podés renombrarlos, cambiar su tipo y unidad, elegir en qué categorías aparecen o borrarlos.</p>
+        <ul id="field-list" class="list compact"></ul>
+        <button id="field-new" class="btn small">+ Nuevo campo</button>
       </section>
 
       <!-- FILTROS -->
@@ -116,6 +119,10 @@
         <fieldset class="field">
           <legend>Categorías</legend>
           <div id="f-cats" class="stack"></div>
+        </fieldset>
+        <fieldset class="field">
+          <legend>Criticidad</legend>
+          <div id="f-crit" class="stack"></div>
         </fieldset>
         <fieldset class="field">
           <legend>Por metadata</legend>
@@ -281,6 +288,93 @@
     </form>
   </dialog>
 
+  <!-- Selector de íconos -->
+  <dialog id="icon-dialog" class="wide">
+    <form method="dialog">
+      <h2>Elegir ícono</h2>
+      <button type="button" id="icon-default" class="btn small">Usar el ícono de la categoría</button>
+      <div id="icon-grid"></div>
+      <label class="row">O escribí un emoji o hasta 2 letras <input id="icon-text" maxlength="4" size="5" /> <button type="button" id="icon-text-ok" class="btn small">Usar</button></label>
+      <menu class="row space"><span class="grow"></span><button value="cancel" class="btn">Cancelar</button></menu>
+    </form>
+  </dialog>
+
+  <!-- Editor de categoría -->
+  <dialog id="cat-dialog">
+    <form id="cat-edit-form" method="dialog">
+      <h2 id="cat-dialog-title">Categoría</h2>
+      <div class="row">
+        <label class="field grow">Nombre <input name="nombre" required /></label>
+        <label class="field">Color <input name="color" type="color" /></label>
+        <div class="field">Ícono <button type="button" id="cat-icon-btn" class="btn icon-btn-pick"></button></div>
+      </div>
+      <fieldset class="field">
+        <legend>Área de influencia</legend>
+        <label class="field">Cómo se calcula
+          <select name="modo">
+            <option value="ninguno">Sin área</option>
+            <option value="fijo">Radio fijo</option>
+            <option value="campo">Según un dato del punto (ej. superficie, caudal)</option>
+          </select>
+        </label>
+        <div class="row" data-show="fijo"><label>Radio <input name="radio" type="number" min="0" step="10" /> m</label></div>
+        <div data-show="campo">
+          <div class="row">
+            <label class="grow">Dato <select name="campo"></select></label>
+            <label>× <input name="factor" type="number" min="0" step="any" /> m por unidad</label>
+          </div>
+          <div class="row">
+            <label>Mínimo <input name="min" type="number" min="0" step="10" /> m</label>
+            <label>Máximo <input name="max" type="number" min="0" step="10" /> m</label>
+          </div>
+          <p class="hint">Ejemplo: microbasural de 350 m² × 0,5 = radio de 175 m.</p>
+        </div>
+        <p class="hint">Cada punto puede tener además un radio propio que reemplaza este cálculo.</p>
+      </fieldset>
+      <menu class="row space">
+        <button type="button" id="cat-delete" class="btn danger">Eliminar</button>
+        <span class="grow"></span>
+        <button value="cancel" formnovalidate class="btn">Cancelar</button>
+        <button value="ok" class="btn primary">Guardar</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <!-- Editor de campo -->
+  <dialog id="field-dialog">
+    <form id="field-form" method="dialog">
+      <h2 id="field-dialog-title">Campo de datos</h2>
+      <div class="row">
+        <label class="field grow">Nombre visible <input name="nombre" required /></label>
+        <label class="field">Unidad <input name="unidad" size="8" placeholder="m², m³/h…" /></label>
+      </div>
+      <div class="row">
+        <label class="field grow">Tipo
+          <select name="tipo">
+            <option value="numero">Número</option>
+            <option value="texto">Texto</option>
+            <option value="lista">Lista de opciones</option>
+            <option value="si_no">Sí / No</option>
+          </select>
+        </label>
+        <label class="field grow">Clave interna <input name="clave" pattern="[a-z0-9_]+" title="minúsculas, números y _" /></label>
+      </div>
+      <label class="field" data-show="lista">Opciones (separadas por coma) <input name="opciones" /></label>
+      <fieldset class="field">
+        <legend>Aparece en las categorías</legend>
+        <div id="field-cats" class="stack"></div>
+        <p class="hint">Sin ninguna tildada, aparece en todas.</p>
+      </fieldset>
+      <p class="hint" id="field-usage"></p>
+      <menu class="row space">
+        <button type="button" id="field-delete" class="btn danger">Eliminar</button>
+        <span class="grow"></span>
+        <button value="cancel" formnovalidate class="btn">Cancelar</button>
+        <button value="ok" class="btn primary">Guardar</button>
+      </menu>
+    </form>
+  </dialog>
+
   <!-- Formulario de punto -->
   <dialog id="poi-dialog">
     <form id="poi-form" method="dialog">
@@ -288,14 +382,25 @@
       <label class="field">Nombre <input name="nombre" required /></label>
       <div class="row">
         <label class="field grow">Categoría <select name="categoria"></select></label>
+        <div class="field">Ícono <button type="button" id="poi-icon-btn" class="btn icon-btn-pick" title="Elegir ícono"></button></div>
+      </div>
+      <div class="row">
+        <label class="field grow">Criticidad <select name="criticidad"></select></label>
+        <label class="field">Área de influencia (m) <input name="radio" type="number" min="0" step="10" /></label>
         <label class="field">Cota (m) <input name="cota" type="number" step="0.1" /></label>
       </div>
+      <p class="hint" id="poi-radio-hint"></p>
       <label class="field">Descripción <textarea name="descripcion" rows="2"></textarea></label>
       <label class="field">Etiquetas <input name="tags" placeholder="separadas por coma" /></label>
       <fieldset class="field">
-        <legend>Metadata</legend>
-        <div id="meta-rows" class="stack"></div>
-        <button type="button" id="meta-add" class="btn small">+ campo</button>
+        <legend>Datos</legend>
+        <div id="field-inputs" class="field-grid"></div>
+        <details id="meta-extra">
+          <summary>Otros datos</summary>
+          <div id="meta-rows" class="stack"></div>
+          <p class="hint">Un dato nuevo se agrega a la lista de campos (pestaña Puntos → Campos de datos).</p>
+        </details>
+        <button type="button" id="meta-add" class="btn small">+ Agregar otro dato</button>
       </fieldset>
       <p class="hint" id="poi-coords"></p>
       <menu class="row space">
