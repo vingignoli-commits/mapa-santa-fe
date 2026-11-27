@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mapa Santa Fe</title>
+  <meta name="description" content="Mapa interactivo de la ciudad de Santa Fe (Argentina) con cotas, calles, puntos de interés, mapas de calor, escenarios y capas de información." />
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <button id="toggle-sidebar" class="icon-btn" title="Mostrar/ocultar panel" aria-label="Mostrar u ocultar panel">☰</button>
+    <h1>Mapa Santa Fe</h1>
+    <form id="search-form" class="search" autocomplete="off">
+      <input id="search-input" type="search" placeholder="Buscar calle, dirección o lugar…" aria-label="Buscar dirección" />
+      <ul id="search-results" class="search-results" hidden></ul>
+    </form>
+  </header>
+
+  <div class="layout">
+    <aside id="sidebar" class="sidebar">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="capas">Capas</button>
+        <button class="tab" data-tab="puntos">Puntos</button>
+        <button class="tab" data-tab="filtros">Filtros</button>
+        <button class="tab" data-tab="calor">Calor</button>
+        <button class="tab" data-tab="inundacion">Inundación</button>
+        <button class="tab" data-tab="escenarios">Escenarios</button>
+        <button class="tab" data-tab="datos">Datos</button>
+      </nav>
+
+      <!-- CAPAS -->
+      <section class="panel active" id="panel-capas">
+        <h2>Mapa base</h2>
+        <div id="base-layers" class="stack"></div>
+
+        <h2>Capas de información</h2>
+        <label class="check"><input type="checkbox" id="ov-pois" checked /> Puntos de interés</label>
+        <label class="check"><input type="checkbox" id="ov-heat" /> Mapa de calor</label>
+
+        <h2>Relieve y cotas</h2>
+        <p class="hint" id="dem-status">Cargando modelo de elevación…</p>
+        <label class="row">Suavizado del modelo
+          <select id="dem-smoothing">
+            <option value="bajo">Bajo (~50 m)</option>
+            <option value="medio" selected>Medio (~100 m)</option>
+            <option value="alto">Alto (~150 m)</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="ov-contours" /> Curvas de nivel</label>
+        <div class="row indent">
+          <label>Equidistancia
+            <select id="contour-interval">
+              <option value="1" selected>1 m</option>
+              <option value="2">2 m</option>
+              <option value="5">5 m</option>
+              <option value="10">10 m</option>
+            </select>
+          </label>
+        </div>
+        <label class="check"><input type="checkbox" id="ov-hypso" /> Hipsometría (color por altura)</label>
+        <div class="row indent">
+          <label>Mín <input type="number" id="hypso-min" value="8" step="1" /> m</label>
+          <label>Máx <input type="number" id="hypso-max" value="25" step="1" /> m</label>
+        </div>
+        <div class="legend indent" id="hypso-legend"></div>
+        <label class="row">Opacidad del relieve
+          <input type="range" id="terrain-opacity" min="0.1" max="1" step="0.05" value="0.6" />
+        </label>
+        <p class="hint">La simulación de inundación está en la pestaña <b>Inundación</b>.</p>
+
+        <h2>Capas de datos</h2>
+        <div id="data-layers" class="stack"></div>
+        <div class="row">
+          <select id="osm-preset" aria-label="Capa de OpenStreetMap">
+            <option value="">Traer de OpenStreetMap…</option>
+          </select>
+          <button id="osm-load" class="btn">Cargar</button>
+        </div>
+        <p class="hint">Se consulta OpenStreetMap (Overpass) dentro del área visible, o de toda la ciudad si el zoom es bajo.</p>
+        <label class="btn file-btn">Importar GeoJSON como capa
+          <input type="file" id="import-geojson" accept=".geojson,.json,application/geo+json,application/json" hidden />
+        </label>
+      </section>
+
+      <!-- PUNTOS -->
+      <section class="panel" id="panel-puntos">
+        <p class="hint">Hacé clic en el mapa para ver la cota y agregar un punto. Los marcadores se pueden arrastrar.</p>
+        <div class="row space">
+          <strong id="poi-count">0 puntos</strong>
+          <button id="poi-fit" class="btn small">Ver todos</button>
+        </div>
+        <ul id="poi-list" class="list"></ul>
+
+        <h2>Categorías</h2>
+        <ul id="cat-list" class="list compact"></ul>
+        <form id="cat-form" class="row">
+          <input id="cat-name" placeholder="Nueva categoría" required />
+          <input id="cat-color" type="color" value="#6a4c93" aria-label="Color" />
+          <button class="btn">Agregar</button>
+        </form>
+      </section>
+
+      <!-- FILTROS -->
+      <section class="panel" id="panel-filtros">
+        <label class="field">Texto
+          <input id="f-text" type="search" placeholder="Nombre, descripción, metadata…" />
+        </label>
+        <label class="field">Etiqueta
+          <input id="f-tag" list="tag-options" placeholder="ej: turismo" />
+          <datalist id="tag-options"></datalist>
+        </label>
+        <fieldset class="field">
+          <legend>Categorías</legend>
+          <div id="f-cats" class="stack"></div>
+        </fieldset>
+        <fieldset class="field">
+          <legend>Por metadata</legend>
+          <div class="row">
+            <select id="f-field"><option value="">(campo)</option></select>
+            <select id="f-op">
+              <option value=">=">≥</option>
+              <option value="<=">≤</option>
+              <option value="=">=</option>
+              <option value="~">contiene</option>
+            </select>
+            <input id="f-value" placeholder="valor" />
+          </div>
+        </fieldset>
+        <fieldset class="field">
+          <legend>Por cota del terreno</legend>
+          <div class="row">
+            <label>desde <input id="f-zmin" type="number" step="0.5" /> m</label>
+            <label>hasta <input id="f-zmax" type="number" step="0.5" /> m</label>
+          </div>
+        </fieldset>
+        <div class="row space">
+          <span id="filter-summary" class="hint"></span>
+          <button id="f-clear" class="btn small">Limpiar filtros</button>
+        </div>
+      </section>
+
+      <!-- CALOR -->
+      <section class="panel" id="panel-calor">
+        <label class="field">Fuente de datos
+          <select id="heat-source"></select>
+        </label>
+        <label class="field">Peso (campo numérico)
+          <select id="heat-weight"><option value="">(sin peso: densidad de puntos)</option></select>
+        </label>
+        <label class="field slider">Radio: <strong id="heat-radius-label">30</strong> px
+          <input type="range" id="heat-radius" min="5" max="80" value="30" />
+        </label>
+        <label class="field slider">Difuminado: <strong id="heat-blur-label">20</strong> px
+          <input type="range" id="heat-blur" min="1" max="60" value="20" />
+        </label>
+        <label class="field slider">Intensidad máx.: <strong id="heat-max-label">1</strong>
+          <input type="range" id="heat-max" min="0.1" max="3" step="0.1" value="1" />
+        </label>
+        <p class="hint">El mapa de calor respeta los filtros activos cuando la fuente son los puntos de interés.</p>
+        <div id="heat-legend" class="heat-legend"><span>bajo</span><div></div><span>alto</span></div>
+      </section>
+
+      <!-- INUNDACIÓN -->
+      <section class="panel" id="panel-inundacion">
+        <label class="check"><input type="checkbox" id="ov-flood" /> <b>Mostrar simulación de inundación</b></label>
+
+        <h2>Río Paraná / Setúbal</h2>
+        <label class="field slider">Altura en el hidrómetro del Puerto: <strong id="parana-label">—</strong>
+          <input type="range" id="parana-stage" min="-1" max="9" step="0.05" value="5.87" />
+        </label>
+        <div class="row">
+          <label>Altura <input type="number" id="parana-stage-num" step="0.01" /> m</label>
+          <label>Cero del hidrómetro <input type="number" id="parana-cero" step="0.01" /> m IGN</label>
+        </div>
+        <p class="hint">Cota del agua = cero del hidrómetro + altura. Referencias: 5,87 m el 20/11/2026; récord 7,43 m (1992).</p>
+
+        <h2>Río Salado</h2>
+        <label class="check"><input type="radio" name="salado-modo" value="igual" /> Mismo nivel que el Paraná</label>
+        <label class="check"><input type="radio" name="salado-modo" value="propio" /> Cota propia del agua</label>
+        <label class="field slider indent">Cota del Salado: <strong id="salado-label">—</strong>
+          <input type="range" id="salado-level" min="9" max="20" step="0.05" value="14" />
+        </label>
+
+        <h2>Defensas</h2>
+        <label class="check"><input type="checkbox" id="flood-defenses" checked /> Considerar defensas</label>
+        <label class="row">Cota de coronamiento de las defensas <input id="def-default-cota" type="number" step="0.01" value="16" /> m IGN</label>
+        <p class="hint">El agua no cruza una defensa hasta superar su cota. Las que no tienen cota propia usan este valor; podés cargar una cota distinta para cada tramo en la lista.</p>
+        <div class="row">
+          <button id="def-osm" class="btn small">Cargar de OpenStreetMap</button>
+          <button id="def-draw" class="btn small">Dibujar defensa</button>
+        </div>
+        <div id="def-draw-bar" class="draw-bar" hidden>
+          <p class="hint">Hacé clic en el mapa para marcar el trazado. Doble clic o “Terminar” para guardar.</p>
+          <div class="row">
+            <input id="def-name" placeholder="Nombre (ej: Terraplén Irigoyen)" />
+            <label><input id="def-cota" type="number" step="0.01" placeholder="16" title="Vacío = cota por defecto" /> m</label>
+          </div>
+          <div class="row">
+            <button id="def-finish" class="btn small primary">Terminar</button>
+            <button id="def-undo" class="btn small">Deshacer punto</button>
+            <button id="def-cancel" class="btn small">Cancelar</button>
+          </div>
+        </div>
+        <ul id="def-list" class="list compact scroll"></ul>
+
+        <h2>Ingresos de agua</h2>
+        <p class="hint">Los círculos azules (Paraná) y verdes (Salado) marcan desde dónde entra el agua. Arrastralos si no caen en el cauce.</p>
+        <button id="seeds-reset" class="btn small">Restaurar ingresos por defecto</button>
+
+        <h2>Resultado</h2>
+        <p class="hint" id="flood-summary">Activá la simulación para calcular.</p>
+        <ul id="impact-list" class="list compact"></ul>
+      </section>
+
+      <!-- ESCENARIOS -->
+      <section class="panel" id="panel-escenarios">
+        <p class="hint">Un escenario guarda la vista, capas activas, filtros, mapa de calor y alturas de los ríos para volver a él o compararlo.</p>
+        <form id="scn-form" class="stack">
+          <input id="scn-name" placeholder="Nombre del escenario" required />
+          <textarea id="scn-desc" rows="2" placeholder="Descripción / supuestos"></textarea>
+          <button class="btn primary">Guardar escenario actual</button>
+        </form>
+        <ul id="scn-list" class="list"></ul>
+
+      </section>
+
+      <!-- DATOS -->
+      <section class="panel" id="panel-datos">
+        <h2>Proyecto</h2>
+        <div class="stack">
+          <button id="export-project" class="btn">Exportar proyecto (.json)</button>
+          <label class="btn file-btn">Importar proyecto (.json)
+            <input type="file" id="import-project" accept=".json,application/json" hidden />
+          </label>
+        </div>
+        <h2>Puntos de interés</h2>
+        <div class="stack">
+          <button id="export-geojson" class="btn">Exportar puntos (GeoJSON)</button>
+          <button id="export-csv" class="btn">Exportar puntos (CSV)</button>
+          <label class="btn file-btn">Importar puntos desde CSV
+            <input type="file" id="import-csv" accept=".csv,text/csv" hidden />
+          </label>
+        </div>
+        <p class="hint">CSV: columnas <code>lat</code>/<code>lon</code> (o latitud/longitud), opcional <code>nombre</code>, <code>categoria</code>, <code>descripcion</code>, <code>tags</code>; el resto se guarda como metadata.</p>
+        <h2>Zona de peligro</h2>
+        <button id="reset-all" class="btn danger">Borrar todo y restaurar ejemplo</button>
+        <p class="hint">Los datos se guardan en este navegador (localStorage). Exportá el proyecto para respaldarlo o compartirlo.</p>
+      </section>
+    </aside>
+
+    <main class="map-wrap">
+      <div id="map"></div>
+      <div id="statusbar" class="statusbar">—</div>
+      <div id="toast" class="toast" hidden></div>
+    </main>
+  </div>
+
+  <!-- Formulario de punto -->
+  <dialog id="poi-dialog">
+    <form id="poi-form" method="dialog">
+      <h2 id="poi-dialog-title">Punto de interés</h2>
+      <label class="field">Nombre <input name="nombre" required /></label>
+      <div class="row">
+        <label class="field grow">Categoría <select name="categoria"></select></label>
+        <label class="field">Cota (m) <input name="cota" type="number" step="0.1" /></label>
+      </div>
+      <label class="field">Descripción <textarea name="descripcion" rows="2"></textarea></label>
+      <label class="field">Etiquetas <input name="tags" placeholder="separadas por coma" /></label>
+      <fieldset class="field">
+        <legend>Metadata</legend>
+        <div id="meta-rows" class="stack"></div>
+        <button type="button" id="meta-add" class="btn small">+ campo</button>
+      </fieldset>
+      <p class="hint" id="poi-coords"></p>
+      <menu class="row space">
+        <button type="button" id="poi-delete" class="btn danger">Eliminar</button>
+        <span class="grow"></span>
+        <button value="cancel" formnovalidate class="btn">Cancelar</button>
+        <button value="ok" class="btn primary">Guardar</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="vendor/leaflet.heat/leaflet-heat.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

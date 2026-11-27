@@ -1,0 +1,18 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "nombre": "Zona de estudio (ejemplo)", "tipo": "polígono de análisis" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-60.735, -31.625], [-60.720, -31.625], [-60.720, -31.610], [-60.735, -31.610], [-60.735, -31.625]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "nombre": "Sensor de nivel (ejemplo)", "lectura_m": 12.4 },
+      "geometry": { "type": "Point", "coordinates": [-60.6935, -31.6500] }
+    }
+  ]
+}

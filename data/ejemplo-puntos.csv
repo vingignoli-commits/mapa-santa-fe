@@ -1,0 +1,5 @@
+lat,lon,nombre,categoria,descripcion,tags,familias,prioridad
+-31.6150,-60.7280,Barrio de ejemplo A,riesgo,Relevamiento ficticio para probar la importación,salado;anegamiento,320,1
+-31.6060,-60.7230,Barrio de ejemplo B,riesgo,Relevamiento ficticio para probar la importación,salado,210,2
+-31.6680,-60.7150,Barrio de ejemplo C,riesgo,Relevamiento ficticio para probar la importación,sur,150,3
+-31.6000,-60.6950,Centro vecinal de ejemplo,gobierno,Dato ficticio,norte,0,3
