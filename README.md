@@ -149,7 +149,10 @@ cruza cuando el nivel del río **supera su cota de coronamiento**. Por defecto t
 
 - **Cero del hidrómetro del Puerto: 8,20 m IGN** (dato publicado por medios locales; verificar con INA/Prefectura).
   Es editable en la pestaña *Inundación*.
-- **Defensas**: se traen de OpenStreetMap (`man_made=dyke`, `man_made=embankment`, `embankment=yes` y
+- **Defensas dibujadas**: se ven siempre (capa *Defensas y terraplenes*). Un **punto rojo** marca un extremo
+  abierto: una punta que no toca otra defensa y cae en terreno más bajo que su cota, por donde el agua puede
+  rodearla. Al dibujar, un clic cerca de la punta de otra defensa se une exactamente a ella.
+- **Defensas de OpenStreetMap**: se traen de OpenStreetMap (`man_made=dyke`, `man_made=embankment`, `embankment=yes` y
   elementos cuyo nombre contiene "terraplén" o "defensa"). La
   cobertura de OSM puede estar incompleta: revisá que estén el terraplén Irigoyen, la defensa oeste y las
   defensas costeras, y dibujá las que falten con su cota de coronamiento. Los terraplenes viales también

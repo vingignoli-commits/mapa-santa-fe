@@ -9,7 +9,7 @@ import {
 } from './dem.js';
 
 // Área cubierta por el modelo de terreno (también se usa para buscar defensas en OpenStreetMap).
-const MODEL_BBOX = { south: -31.80, west: -60.85, north: -31.48, east: -60.55 };
+const MODEL_BBOX = { south: -31.80, west: -60.85, north: -31.48, east: -60.45 };
 import { computeFlood, stageToLevel } from './flood.js';
 import { ICON_GROUPS, iconHtml } from './icons.js';
 import { esc, fmtNum, parseValue, download, readFile, parseCSV, toCSV, debounce } from './utils.js';
@@ -95,6 +95,7 @@ function updateTerrain() {
 /** El modelo se recalculó (carga inicial o cambio de suavizado). */
 function onModelChanged() {
   for (const k of Object.keys(terrain)) terrain[k].setParams({});
+  renderDefenses(); // los extremos abiertos dependen del terreno
   ensureCotas(state.pois, true);
   runFlood();
 }
@@ -309,17 +310,55 @@ $('#flood-defenses').addEventListener('change', (e) => { cfg.flood.defensas = e.
 const defLayer = L.layerGroup().addTo(map);
 const lineKm = (coords) => coords.reduce((acc, c, i) => (i ? acc + map.distance(coords[i - 1], c) : 0), 0) / 1000;
 
+/* Extremos abiertos: puntas de una defensa que no tocan otra defensa y caen en terreno más bajo
+   que su cota. Por ahí el agua puede rodear la defensa. */
+const JOIN_M = 60;
+function segDistM(p, a, b) {
+  const k = 111320 * Math.cos(p[0] * Math.PI / 180), m = 110574;
+  const px = p[1] * k, py = p[0] * m, ax = a[1] * k, ay = a[0] * m, bx = b[1] * k, by = b[0] * m;
+  const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
+  const t = len ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len)) : 0;
+  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+}
+function openEnds() {
+  if (!dem.meta) return [];
+  const act = state.defensas.filter((d) => d.activa && d.coords?.length >= 2);
+  const out = [];
+  for (const d of act) {
+    const crest = d.cota === '' || d.cota == null ? +state.hydro.cotaDefensas : +d.cota;
+    for (const [end, p] of [['inicio', d.coords[0]], ['fin', d.coords[d.coords.length - 1]]]) {
+      // Vértices de los últimos ~300 m de la defensa, desde la punta: si alguno toca otra
+      // defensa, la punta queda "colgando" del otro lado y no es un hueco.
+      const seq = end === 'inicio' ? d.coords : [...d.coords].reverse();
+      const tail = [seq[0]];
+      for (let i = 1, acc = 0; i < seq.length && acc < 300; i++) { acc += map.distance(seq[i - 1], seq[i]); tail.push(seq[i]); }
+      const joined = tail.some((q) => act.some((o) => o !== d && o.coords.some((c, k) => k < o.coords.length - 1 && segDistM(q, c, o.coords[k + 1]) <= JOIN_M)));
+      const other = end === 'inicio' ? d.coords[d.coords.length - 1] : d.coords[0];
+      if (joined || map.distance(p, other) <= JOIN_M) continue; // unida a otra defensa, o anillo cerrado
+      const z = sampleLatLng(p[0], p[1]);
+      if (!Number.isFinite(z) || z >= crest - 0.05) continue; // apoyada en terreno alto: no es hueco
+      out.push({ d, end, p, z, crest });
+    }
+  }
+  return out;
+}
+
 function renderDefenses() {
   defLayer.clearLayers();
-  if (cfg.overlays.flood) {
+  if (cfg.overlays.defensas || cfg.overlays.flood) {
     for (const d of state.defensas) {
-      const on = d.activa && cfg.flood.defensas;
-      L.polyline(d.coords, { color: on ? '#8b1a1a' : '#888', weight: on ? 4 : 2, opacity: 0.9, dashArray: on ? null : '4 6' })
+      const on = d.activa && (cfg.flood.defensas || !cfg.overlays.flood);
+      L.polyline(d.coords, { color: on ? '#8b1a1a' : '#888', weight: on ? 4 : 2, opacity: 0.9, dashArray: on ? null : '4 6', interactive: !drawing })
         .bindPopup(() => `<div class="popup"><h3>${esc(d.nombre)}</h3><table>
           <tr><td>Origen</td><td>${esc(d.origen)}${d.tipo ? ' · ' + esc(d.tipo) : ''}</td></tr>
           <tr><td>Longitud</td><td>${fmtNum(lineKm(d.coords), 2)} km</td></tr>
           <tr><td>Cota corona</td><td>${d.cota === null || d.cota === '' || d.cota === undefined ? fmtNum(state.hydro.cotaDefensas, 2) + ' m (por defecto)' : fmtNum(d.cota, 2) + ' m'}</td></tr>
           <tr><td>Estado</td><td>${d.activa ? 'activa' : 'desactivada'}</td></tr></table></div>`)
+        .addTo(defLayer);
+    }
+    for (const o of openEnds()) {
+      L.circleMarker(o.p, { radius: 8, color: '#fff', weight: 2, fillColor: '#d62828', fillOpacity: 1, interactive: !drawing })
+        .bindTooltip(`Extremo abierto de "${esc(o.d.nombre)}": el terreno acá está a ${fmtNum(o.z, 1)} m, por debajo de la defensa (${fmtNum(o.crest, 1)} m). El agua puede rodearla: continuá la defensa hasta otra o hasta terreno alto.`, { direction: 'top' })
         .addTo(defLayer);
     }
   }
@@ -328,10 +367,12 @@ function renderDefenses() {
     list.innerHTML = `<li class="empty">${state.defensasOsmCargadas ? 'OpenStreetMap no devolvió defensas en la zona. Dibujalas a mano.' : 'Sin defensas. Cargalas de OpenStreetMap o dibujalas.'}</li>`;
     return;
   }
+  const ends = openEnds();
+  const abiertosDe = (d) => ends.filter((o) => o.d === d).length;
   list.innerHTML = state.defensas.map((d) => `<li>
       <input type="checkbox" data-act="def-toggle" data-id="${esc(d.id)}" ${d.activa ? 'checked' : ''} aria-label="Activar ${esc(d.nombre)}">
       <div class="main" data-act="def-zoom" data-id="${esc(d.id)}"><div title="${esc(d.nombre)}">${esc(d.nombre)}</div>
-        <div class="meta">${esc(d.origen)}${d.tipo ? ' · ' + esc(d.tipo) : ''} · ${fmtNum(lineKm(d.coords), 2)} km</div></div>
+        <div class="meta">${esc(d.origen)}${d.tipo ? ' · ' + esc(d.tipo) : ''} · ${fmtNum(lineKm(d.coords), 2)} km${abiertosDe(d) ? ` · <span style="color:var(--danger)">⚠ ${abiertosDe(d)} extremo${abiertosDe(d) > 1 ? 's' : ''} abierto${abiertosDe(d) > 1 ? 's' : ''}</span>` : ''}</div></div>
       <input type="number" step="0.01" placeholder="${fmtNum(state.hydro.cotaDefensas, 2)}" title="Cota de coronamiento propia (m IGN). Vacío = cota por defecto" value="${d.cota ?? ''}" data-act="def-cota" data-id="${esc(d.id)}">
       <span class="actions"><button data-act="def-del" data-id="${esc(d.id)}" title="Eliminar">✕</button></span>
     </li>`).join('');
@@ -395,12 +436,31 @@ async function loadOsmDefenses() {
 $('#def-osm').onclick = loadOsmDefenses;
 
 let drawing = null;
+/** Al dibujar, un clic cerca (14 px) de un vértice de otra defensa se pega exactamente a él. */
+function snapToDefense(ll) {
+  const here = map.latLngToContainerPoint(ll);
+  const nearest = (cands, maxPx) => {
+    let best = null, bestD = maxPx;
+    for (const c of cands) {
+      const dpx = here.distanceTo(map.latLngToContainerPoint(c));
+      if (dpx < bestD) { bestD = dpx; best = c; }
+    }
+    return best;
+  };
+  // Primero las puntas de las defensas (para cerrar huecos), después cualquier vértice.
+  const ends = state.defensas.filter((d) => d.coords?.length).flatMap((d) => [d.coords[0], d.coords[d.coords.length - 1]]);
+  if (drawing?.pts.length > 2) ends.push(drawing.pts[0]); // cerrar el propio trazado
+  const best = nearest(ends, 20) || nearest(state.defensas.flatMap((d) => d.coords), 14);
+  if (best) toast('Unido a una defensa existente');
+  return best ? [best[0], best[1]] : [+ll.lat.toFixed(6), +ll.lng.toFixed(6)];
+}
 function endDrawing() {
   if (drawing) map.removeLayer(drawing.line);
   drawing = null;
   $('#def-draw-bar').hidden = true;
   $('.map-wrap').classList.remove('drawing');
   map.doubleClickZoom.enable();
+  renderDefenses();
 }
 $('#def-draw').onclick = () => {
   if (drawing) return;
@@ -410,6 +470,7 @@ $('#def-draw').onclick = () => {
   $('.map-wrap').classList.add('drawing');
   map.doubleClickZoom.disable();
   map.closePopup();
+  renderDefenses();
 };
 function finishDrawing() {
   if (!drawing) return;
@@ -1377,6 +1438,8 @@ function renderImpact() {
   if (r.stats.rios.parana?.ingresosSecos || r.stats.rios.salado?.ingresosSecos) warn.push('Algún ingreso de agua quedó por encima del nivel del río: arrastralo al cauce.');
   if (cfg.flood.defensas && !state.defensas.some((d) => d.activa)) warn.push('No hay defensas cargadas: el resultado no considera ninguna protección.');
   if (!cfg.flood.defensas) warn.push('Defensas desactivadas.');
+  const abiertos = cfg.flood.defensas ? openEnds().length : 0;
+  if (abiertos) warn.push(`Hay ${abiertos} extremo${abiertos === 1 ? '' : 's'} de defensa abierto${abiertos === 1 ? '' : 's'} (puntos rojos): el agua puede entrar por ahí.`);
   sum.innerHTML = `Paraná a <b>${fmtNum(lv.parana, 2)} m IGN</b>, Salado a <b>${fmtNum(lv.salado, 2)} m IGN</b>. ` +
     `Superficie con agua en el área del modelo: ${fmtNum(r.stats.totalKm2, 1)} km² (incluye cauces y lagunas). ` +
     `<b>${hit.length} de ${state.pois.length}</b> puntos afectados.` + (warn.length ? `<br><span style="color:var(--danger)">${warn.map(esc).join(' ')}</span>` : '');
@@ -1543,7 +1606,7 @@ function showPointInfo(ll, title = '') {
 }
 map.on('click', (e) => {
   if (drawing) {
-    drawing.pts.push([+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)]);
+    drawing.pts.push(snapToDefense(e.latlng));
     drawing.line.setLatLngs(drawing.pts);
     return;
   }
@@ -1584,7 +1647,7 @@ document.addEventListener('click', (e) => {
 /* ------------------------------------------------------------------ */
 /* Controles de capas                                                  */
 /* ------------------------------------------------------------------ */
-for (const k of ['pois', 'influencia', 'controles', 'heat', 'contours', 'hypso', 'flood']) {
+for (const k of ['pois', 'influencia', 'defensas', 'controles', 'heat', 'contours', 'hypso', 'flood']) {
   $('#ov-' + k).addEventListener('change', (e) => {
     cfg.overlays[k] = e.target.checked;
     persist();
@@ -1605,7 +1668,7 @@ const onTerrainInput = () => {
 
 function syncAllControls() {
   $(`#base-layers input[value="${cfg.base}"]`) && ($(`#base-layers input[value="${cfg.base}"]`).checked = true);
-  for (const k of ['pois', 'influencia', 'controles', 'heat', 'contours', 'hypso', 'flood']) $('#ov-' + k).checked = !!cfg.overlays[k];
+  for (const k of ['pois', 'influencia', 'defensas', 'controles', 'heat', 'contours', 'hypso', 'flood']) $('#ov-' + k).checked = !!cfg.overlays[k];
   $('#contour-interval').value = String(cfg.terrain.interval);
   $('#hypso-min').value = cfg.terrain.min; $('#hypso-max').value = cfg.terrain.max;
   $('#terrain-opacity').value = cfg.terrain.opacity;
@@ -1795,4 +1858,4 @@ restoreSession().finally(async () => {
   if (replaced) afterDataReplaced();
   else renderSyncStatus();
 });
-window.mapaSantaFe = { map, state, cfg }; // útil para depurar desde la consola
+window.mapaSantaFe = { map, state, cfg, __abiertos: () => openEnds().length }; // útil para depurar desde la consola

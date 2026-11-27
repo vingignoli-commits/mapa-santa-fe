@@ -134,7 +134,7 @@ export function defaultFlood() {
 export function sampleScenarios() {
   const base = {
     base: 'osm', view: { center: SANTA_FE.center, zoom: 13 },
-    overlays: { pois: true, influencia: true, controles: true, heat: false, contours: false, hypso: false, flood: false },
+    overlays: { pois: true, influencia: true, defensas: true, controles: true, heat: false, contours: false, hypso: false, flood: false },
     terrain: { interval: 1, min: 8, max: 25, opacity: 0.6, smoothing: 'medio' },
     flood: defaultFlood(),
     filters: emptyFilters(),

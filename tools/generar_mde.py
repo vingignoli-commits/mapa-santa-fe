@@ -24,7 +24,7 @@ import tifffile
 from numpy.lib.stride_tricks import sliding_window_view as sw
 from PIL import Image
 
-AREA = {'north': -31.48, 'south': -31.80, 'west': -60.85, 'east': -60.55}
+AREA = {'north': -31.48, 'south': -31.80, 'west': -60.85, 'east': -60.45}
 TILE = 'Copernicus_DSM_COG_10_S32_00_W061_00'  # cubre lat -32..-31, lon -61..-60
 BASE = f'https://copernicus-dem-30m.s3.amazonaws.com/{TILE}_DEM'
 ORIGEN = (-31.0, -61.0)  # esquina noroeste de la tesela
