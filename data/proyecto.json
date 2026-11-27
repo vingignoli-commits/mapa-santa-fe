@@ -1,6 +1,6 @@
 {
  "version": 3,
- "actualizado": "2026-11-27T19:23:19.070453Z",
+ "actualizado": "2026-11-27T19:38:47.073Z",
  "autor": "vingignoli-commits",
  "pois": [
   {
@@ -453,6 +453,25 @@
      "prioridad": 2
     },
     "creado": "2026-11-27T18:02:54.496Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.625906,
+     -31.638124
+    ]
+   },
+   "properties": {
+    "id": "ps6e2pdhusjf",
+    "nombre": "Centro de salud la guardia",
+    "categoria": "salud",
+    "descripcion": "",
+    "tags": [],
+    "meta": {},
+    "creado": "2026-11-27T19:37:12.699Z"
    }
   }
  ],
@@ -1020,6 +1039,44 @@
     [
      -31.590993,
      -60.565073
+    ]
+   ],
+   "cota": null,
+   "activa": true
+  },
+  {
+   "id": "kj1slobrrj4g",
+   "origen": "dibujada",
+   "tipo": "",
+   "nombre": "ruta",
+   "coords": [
+    [
+     -31.64602,
+     -60.621121
+    ],
+    [
+     -31.64222,
+     -60.62552
+    ],
+    [
+     -31.641088,
+     -60.626678
+    ],
+    [
+     -31.640302,
+     -60.627987
+    ],
+    [
+     -31.639663,
+     -60.629554
+    ],
+    [
+     -31.639261,
+     -60.632064
+    ],
+    [
+     -31.638896,
+     -60.628545
     ]
    ],
    "cota": null,
