@@ -1833,7 +1833,16 @@ ensureCotas();
 /* ------------------------------------------------------------------ */
 /* Datos compartidos en GitHub                                         */
 /* ------------------------------------------------------------------ */
+/** Pestañas solo para editores (Calor, Escenarios, Datos). */
+function updateEditorTabs() {
+  const editor = !!sync.canWrite;
+  document.querySelectorAll('.tab[data-editor]').forEach((t) => { t.hidden = !editor; });
+  const active = document.querySelector('.tab.active');
+  if (!editor && active?.hasAttribute('data-editor')) document.querySelector('.tab[data-tab=capas]').click();
+}
+
 function renderSyncStatus() {
+  updateEditorTabs();
   const btn = $('#cloud-btn'), ban = $('#cloud-banner');
   btn.hidden = false;
   btn.classList.toggle('editor', sync.canWrite);

@@ -89,6 +89,10 @@ Ver `data/ejemplo-puntos.csv`.
 
 ## Editar los datos compartidos
 
+Los visitantes ven las pestañas **Capas, Puntos, Filtros e Inundación**. Las pestañas **Calor, Escenarios y
+Datos** aparecen solo después de ingresar con un token con permiso de escritura. (Es una separación de la
+interfaz: los datos publicados en `data/proyecto.json` son públicos, como todo el repositorio.)
+
 Cualquiera que abra el mapa ve lo publicado en `data/proyecto.json`. Para publicar cambios:
 
 1. **Tener permiso de escritura en el repositorio.** El dueño agrega a cada editor en GitHub:
