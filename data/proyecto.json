@@ -1,6 +1,6 @@
 {
  "version": 3,
- "actualizado": "2026-11-27T20:21:05.148Z",
+ "actualizado": "2026-11-28T18:37:05.133Z",
  "autor": "vingignoli-commits",
  "pois": [
   {
@@ -473,6 +473,302 @@
     "meta": {},
     "creado": "2026-11-27T19:37:12.699Z"
    }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.7086,
+     -31.6481
+    ]
+   },
+   "properties": {
+    "id": "4ffdsd0qy35b",
+    "nombre": "Casa de Gobierno",
+    "categoria": "gobierno",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "centro",
+     "patrimonio"
+    ],
+    "meta": {
+     "visitantes_mes": 3000,
+     "prioridad": 2
+    },
+    "creado": "2026-11-27T03:19:59.855Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.7075,
+     -31.6472
+    ]
+   },
+   "properties": {
+    "id": "wk56pfgjy35b",
+    "nombre": "Plaza 25 de Mayo",
+    "categoria": "turismo",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "centro",
+     "espacio verde"
+    ],
+    "meta": {
+     "visitantes_mes": 8000,
+     "prioridad": 1
+    },
+    "creado": "2026-11-27T03:19:59.855Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.6925,
+     -31.6436
+    ]
+   },
+   "properties": {
+    "id": "laly28nay35b",
+    "nombre": "Puente Colgante",
+    "categoria": "turismo",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "costanera",
+     "patrimonio"
+    ],
+    "meta": {
+     "visitantes_mes": 15000,
+     "prioridad": 1
+    },
+    "creado": "2026-11-27T03:19:59.855Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.7034,
+     -31.6352
+    ]
+   },
+   "properties": {
+    "id": "etrimzi5y35b",
+    "nombre": "Estación Belgrano",
+    "categoria": "turismo",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "cultura",
+     "eventos"
+    ],
+    "meta": {
+     "visitantes_mes": 9000,
+     "prioridad": 2
+    },
+    "creado": "2026-11-27T03:19:59.855Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.699,
+     -31.6527
+    ]
+   },
+   "properties": {
+    "id": "s4x7gjt0y35b",
+    "nombre": "Puerto de Santa Fe",
+    "categoria": "transporte",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "puerto",
+     "costa"
+    ],
+    "meta": {
+     "visitantes_mes": 6000,
+     "prioridad": 2
+    },
+    "creado": "2026-11-27T03:19:59.855Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.701,
+     -31.6418
+    ]
+   },
+   "properties": {
+    "id": "d3l1xc78y35b",
+    "nombre": "Terminal de Ómnibus",
+    "categoria": "transporte",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "transporte"
+    ],
+    "meta": {
+     "visitantes_mes": 40000,
+     "prioridad": 1
+    },
+    "creado": "2026-11-27T03:19:59.855Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.716,
+     -31.6385
+    ]
+   },
+   "properties": {
+    "id": "rl0964aoy35b",
+    "nombre": "Hospital J. M. Cullen",
+    "categoria": "salud",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "hospital",
+     "guardia"
+    ],
+    "meta": {
+     "camas": 300,
+     "prioridad": 1
+    },
+    "creado": "2026-11-27T03:19:59.855Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.705,
+     -31.6262
+    ]
+   },
+   "properties": {
+    "id": "svwo4m8ty35b",
+    "nombre": "Hospital de Niños O. Alassia",
+    "categoria": "salud",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "hospital",
+     "pediatría"
+    ],
+    "meta": {
+     "camas": 150,
+     "prioridad": 1
+    },
+    "creado": "2026-11-27T03:19:59.855Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.673,
+     -31.6405
+    ]
+   },
+   "properties": {
+    "id": "ztw29h14y35b",
+    "nombre": "Ciudad Universitaria UNL",
+    "categoria": "educacion",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "universidad"
+    ],
+    "meta": {
+     "alumnos": 20000,
+     "prioridad": 2
+    },
+    "creado": "2026-11-27T03:19:59.855Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.708,
+     -31.658
+    ]
+   },
+   "properties": {
+    "id": "n0ffnetay35b",
+    "nombre": "Parque del Sur",
+    "categoria": "turismo",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "espacio verde"
+    ],
+    "meta": {
+     "visitantes_mes": 7000,
+     "prioridad": 3
+    },
+    "creado": "2026-11-27T03:19:59.855Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.718,
+     -31.629
+    ]
+   },
+   "properties": {
+    "id": "1hcguh2jy35b",
+    "nombre": "Parque Juan de Garay",
+    "categoria": "turismo",
+    "descripcion": "Ubicación aproximada (dato de ejemplo).",
+    "tags": [
+     "espacio verde"
+    ],
+    "meta": {
+     "visitantes_mes": 5000,
+     "prioridad": 3
+    },
+    "creado": "2026-11-27T03:19:59.855Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.732,
+     -31.62
+    ]
+   },
+   "properties": {
+    "id": "cxcespacy35b",
+    "nombre": "Zona baja oeste (relevamiento)",
+    "categoria": "riesgo",
+    "descripcion": "Punto de ejemplo para escenarios de anegamiento.",
+    "tags": [
+     "salado",
+     "anegamiento"
+    ],
+    "meta": {
+     "familias": 450,
+     "prioridad": 1
+    },
+    "creado": "2026-11-27T03:19:59.855Z"
+   }
   }
  ],
  "defensas": [
@@ -917,6 +1213,34 @@
     [
      -31.599676,
      -60.564727
+    ],
+    [
+     -31.599409,
+     -60.566189
+    ],
+    [
+     -31.595991,
+     -60.565181
+    ],
+    [
+     -31.591916,
+     -60.561211
+    ],
+    [
+     -31.588918,
+     -60.558443
+    ],
+    [
+     -31.587145,
+     -60.556791
+    ],
+    [
+     -31.583599,
+     -60.552242
+    ],
+    [
+     -31.582228,
+     -60.550675
     ]
    ],
    "cota": null,
@@ -1178,18 +1502,18 @@
    "color": "#0096c7"
   },
   {
-   "icono": "marker",
+   "id": "bombas",
+   "nombre": "Bombas / desagües",
+   "color": "#0b5394",
+   "icono": "bomba",
    "influencia": {
-    "modo": "ninguno",
+    "modo": "campo",
     "radio": 500,
-    "campo": "",
-    "factor": 1,
-    "min": 0,
-    "max": 5000
-   },
-   "id": "otro",
-   "nombre": "Otro",
-   "color": "#6c757d"
+    "campo": "caudal_m3h",
+    "factor": 0.5,
+    "min": 150,
+    "max": 1500
+   }
   },
   {
    "id": "microbasurales",
@@ -1206,18 +1530,18 @@
    }
   },
   {
-   "icono": "bomba",
+   "icono": "marker",
    "influencia": {
     "modo": "ninguno",
     "radio": 500,
-    "campo": "prioridad",
+    "campo": "",
     "factor": 1,
     "min": 0,
     "max": 5000
    },
-   "id": "bombas",
-   "nombre": "Bombas",
-   "color": "#291ec8"
+   "id": "otro",
+   "nombre": "Otro",
+   "color": "#6c757d"
   },
   {
    "id": "espacio-verde",
@@ -1388,6 +1712,57 @@
    "descripcion": "Ciudad completa con puntos de interés."
   },
   {
+   "base": "osm",
+   "view": {
+    "center": [
+     -31.6333,
+     -60.7
+    ],
+    "zoom": 13
+   },
+   "overlays": {
+    "pois": true,
+    "heat": false,
+    "contours": false,
+    "hypso": false,
+    "flood": false
+   },
+   "terrain": {
+    "interval": 1,
+    "min": 8,
+    "max": 25,
+    "opacity": 0.6,
+    "smoothing": "medio"
+   },
+   "flood": {
+    "parana": 5.87,
+    "saladoModo": "igual",
+    "salado": 14,
+    "defensas": true
+   },
+   "filters": {
+    "text": "",
+    "tag": "",
+    "hiddenCats": [],
+    "field": "",
+    "op": ">=",
+    "value": "",
+    "zmin": "",
+    "zmax": ""
+   },
+   "heat": {
+    "source": "pois",
+    "weight": "",
+    "radius": 30,
+    "blur": 20,
+    "max": 1
+   },
+   "dataLayers": [],
+   "id": "1u3yi936y35b",
+   "nombre": "Vista general",
+   "descripcion": "Ciudad completa con puntos de interés."
+  },
+  {
    "base": "carto",
    "view": {
     "center": [
@@ -1435,6 +1810,57 @@
    },
    "dataLayers": [],
    "id": "cb66bngibpeb",
+   "nombre": "Paraná 5,87 m (nov. 2026)",
+   "descripcion": "Altura registrada en el hidrómetro del Puerto el 20/11/2026 (≈14,07 m IGN)."
+  },
+  {
+   "base": "carto",
+   "view": {
+    "center": [
+     -31.6333,
+     -60.7
+    ],
+    "zoom": 13
+   },
+   "overlays": {
+    "pois": true,
+    "heat": false,
+    "contours": false,
+    "hypso": false,
+    "flood": true
+   },
+   "terrain": {
+    "interval": 1,
+    "min": 8,
+    "max": 25,
+    "opacity": 0.6,
+    "smoothing": "medio"
+   },
+   "flood": {
+    "parana": 5.87,
+    "saladoModo": "igual",
+    "salado": 14,
+    "defensas": true
+   },
+   "filters": {
+    "text": "",
+    "tag": "",
+    "hiddenCats": [],
+    "field": "",
+    "op": ">=",
+    "value": "",
+    "zmin": "",
+    "zmax": ""
+   },
+   "heat": {
+    "source": "pois",
+    "weight": "",
+    "radius": 30,
+    "blur": 20,
+    "max": 1
+   },
+   "dataLayers": [],
+   "id": "pn1k0i6dy35c",
    "nombre": "Paraná 5,87 m (nov. 2026)",
    "descripcion": "Altura registrada en el hidrómetro del Puerto el 20/11/2026 (≈14,07 m IGN)."
   },
@@ -1513,6 +1939,57 @@
     "smoothing": "medio"
    },
    "flood": {
+    "parana": 7.43,
+    "saladoModo": "igual",
+    "salado": 14,
+    "defensas": true
+   },
+   "filters": {
+    "text": "",
+    "tag": "",
+    "hiddenCats": [],
+    "field": "",
+    "op": ">=",
+    "value": "",
+    "zmin": "",
+    "zmax": ""
+   },
+   "heat": {
+    "source": "pois",
+    "weight": "",
+    "radius": 30,
+    "blur": 20,
+    "max": 1
+   },
+   "dataLayers": [],
+   "id": "2mk0cin1y35c",
+   "nombre": "Paraná 7,43 m (récord 1992)",
+   "descripcion": "Pico histórico de 1992 en el Puerto de Santa Fe (≈15,63 m IGN), con defensas."
+  },
+  {
+   "base": "carto",
+   "view": {
+    "center": [
+     -31.6333,
+     -60.7
+    ],
+    "zoom": 13
+   },
+   "overlays": {
+    "pois": true,
+    "heat": false,
+    "contours": false,
+    "hypso": false,
+    "flood": true
+   },
+   "terrain": {
+    "interval": 1,
+    "min": 8,
+    "max": 25,
+    "opacity": 0.6,
+    "smoothing": "medio"
+   },
+   "flood": {
     "parana": 5.5,
     "saladoModo": "propio",
     "salado": 17.29,
@@ -1537,6 +2014,57 @@
    },
    "dataLayers": [],
    "id": "26m88eelbpeb",
+   "nombre": "Salado 17,29 m (2003)",
+   "descripcion": "Cota del Salado citada en los informes de la inundación de 2003 (sistema IGM)."
+  },
+  {
+   "base": "carto",
+   "view": {
+    "center": [
+     -31.6333,
+     -60.7
+    ],
+    "zoom": 13
+   },
+   "overlays": {
+    "pois": true,
+    "heat": false,
+    "contours": false,
+    "hypso": false,
+    "flood": true
+   },
+   "terrain": {
+    "interval": 1,
+    "min": 8,
+    "max": 25,
+    "opacity": 0.6,
+    "smoothing": "medio"
+   },
+   "flood": {
+    "parana": 5.5,
+    "saladoModo": "propio",
+    "salado": 17.29,
+    "defensas": true
+   },
+   "filters": {
+    "text": "",
+    "tag": "",
+    "hiddenCats": [],
+    "field": "",
+    "op": ">=",
+    "value": "",
+    "zmin": "",
+    "zmax": ""
+   },
+   "heat": {
+    "source": "pois",
+    "weight": "",
+    "radius": 30,
+    "blur": 20,
+    "max": 1
+   },
+   "dataLayers": [],
+   "id": "gexcxqary35c",
    "nombre": "Salado 17,29 m (2003)",
    "descripcion": "Cota del Salado citada en los informes de la inundación de 2003 (sistema IGM)."
   },
@@ -1602,6 +2130,57 @@
    },
    "overlays": {
     "pois": true,
+    "heat": true,
+    "contours": false,
+    "hypso": false,
+    "flood": false
+   },
+   "terrain": {
+    "interval": 1,
+    "min": 8,
+    "max": 25,
+    "opacity": 0.6,
+    "smoothing": "medio"
+   },
+   "flood": {
+    "parana": 5.87,
+    "saladoModo": "igual",
+    "salado": 14,
+    "defensas": true
+   },
+   "filters": {
+    "text": "",
+    "tag": "",
+    "hiddenCats": [],
+    "field": "",
+    "op": ">=",
+    "value": "",
+    "zmin": "",
+    "zmax": ""
+   },
+   "heat": {
+    "source": "pois",
+    "weight": "visitantes_mes",
+    "radius": 45,
+    "blur": 30,
+    "max": 1
+   },
+   "dataLayers": [],
+   "id": "uy3uv84yy35c",
+   "nombre": "Calor: visitantes por mes",
+   "descripcion": "Mapa de calor ponderado por la metadata \"visitantes_mes\"."
+  },
+  {
+   "base": "carto",
+   "view": {
+    "center": [
+     -31.6333,
+     -60.7
+    ],
+    "zoom": 13
+   },
+   "overlays": {
+    "pois": true,
     "heat": false,
     "contours": true,
     "hypso": true,
@@ -1639,6 +2218,57 @@
    },
    "dataLayers": [],
    "id": "90bu98udbpeb",
+   "nombre": "Relieve y cotas",
+   "descripcion": "Hipsometría + curvas de nivel cada 1 m."
+  },
+  {
+   "base": "carto",
+   "view": {
+    "center": [
+     -31.6333,
+     -60.7
+    ],
+    "zoom": 13
+   },
+   "overlays": {
+    "pois": true,
+    "heat": false,
+    "contours": true,
+    "hypso": true,
+    "flood": false
+   },
+   "terrain": {
+    "interval": 1,
+    "min": 8,
+    "max": 25,
+    "opacity": 0.6,
+    "smoothing": "medio"
+   },
+   "flood": {
+    "parana": 5.87,
+    "saladoModo": "igual",
+    "salado": 14,
+    "defensas": true
+   },
+   "filters": {
+    "text": "",
+    "tag": "",
+    "hiddenCats": [],
+    "field": "",
+    "op": ">=",
+    "value": "",
+    "zmin": "",
+    "zmax": ""
+   },
+   "heat": {
+    "source": "pois",
+    "weight": "",
+    "radius": 30,
+    "blur": 20,
+    "max": 1
+   },
+   "dataLayers": [],
+   "id": "51f1aiuyy35c",
    "nombre": "Relieve y cotas",
    "descripcion": "Hipsometría + curvas de nivel cada 1 m."
   }
