@@ -1,6 +1,6 @@
 {
  "version": 3,
- "actualizado": "2026-11-28T18:37:05.133Z",
+ "actualizado": "2026-12-28T13:38:55.307Z",
  "autor": "vingignoli-commits",
  "pois": [
   {
@@ -768,6 +768,27 @@
      "prioridad": 1
     },
     "creado": "2026-11-27T03:19:59.855Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -60.596825,
+     -31.633152
+    ]
+   },
+   "properties": {
+    "id": "gh6ndhl7oyep",
+    "nombre": "Fisura defensa",
+    "categoria": "riesgo",
+    "criticidad": "critica",
+    "radio": 100,
+    "descripcion": "",
+    "tags": [],
+    "meta": {},
+    "creado": "2026-12-28T13:38:32.881Z"
    }
   }
  ],
