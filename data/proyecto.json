@@ -1536,7 +1536,7 @@
    "dataLayers": [],
    "id": "cb66bngibpeb",
    "nombre": "Paraná 5,87 m (nov. 2026)",
-   "descripcion": "Altura registrada en el hidrómetro del Puerto el 20/11/2026 (≈14,25 m IGN)."
+   "descripcion": "Altura registrada en el hidrómetro del Puerto el 20/11/2026 (≈14,07 m IGN)."
   },
   {
    "base": "carto",
@@ -1587,7 +1587,7 @@
    "dataLayers": [],
    "id": "pn1k0i6dy35c",
    "nombre": "Paraná 5,87 m (nov. 2026)",
-   "descripcion": "Altura registrada en el hidrómetro del Puerto el 20/11/2026 (≈14,25 m IGN)."
+   "descripcion": "Altura registrada en el hidrómetro del Puerto el 20/11/2026 (≈14,07 m IGN)."
   },
   {
    "base": "carto",
@@ -1638,7 +1638,7 @@
    "dataLayers": [],
    "id": "ah3fmvuobpeb",
    "nombre": "Paraná 7,43 m (récord 1992)",
-   "descripcion": "Pico histórico de 1992 en el Puerto de Santa Fe (≈15,81 m IGN), con defensas."
+   "descripcion": "Pico histórico de 1992 en el Puerto de Santa Fe (≈15,63 m IGN), con defensas."
   },
   {
    "base": "carto",
@@ -1689,7 +1689,7 @@
    "dataLayers": [],
    "id": "2mk0cin1y35c",
    "nombre": "Paraná 7,43 m (récord 1992)",
-   "descripcion": "Pico histórico de 1992 en el Puerto de Santa Fe (≈15,81 m IGN), con defensas."
+   "descripcion": "Pico histórico de 1992 en el Puerto de Santa Fe (≈15,63 m IGN), con defensas."
   },
   {
    "base": "carto",
@@ -2002,7 +2002,7 @@
  "hydro": {
   "parana": {
    "nombre": "Paraná / Setúbal",
-   "cero": 8.378,
+   "cero": 8.2,
    "ingresos": [
     [
      -31.6,

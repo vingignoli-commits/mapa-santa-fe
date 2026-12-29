@@ -108,8 +108,8 @@ export function defaultHydro() {
   return {
     parana: {
       nombre: 'Paraná / Setúbal',
-      // Cero del hidrómetro del Puerto de Santa Fe: 8,378 m IGN (INA, serie 30).
-      cero: 8.378,
+      // Cero del hidrómetro del Puerto de Santa Fe ≈ 8,20 m IGN (verificar con INA/Prefectura).
+      cero: 8.20,
       ingresos: [[-31.600, -60.660], [-31.664, -60.703], [-31.545, -60.640]],
     },
     salado: {
@@ -146,11 +146,11 @@ export function sampleScenarios() {
     { ...base, id: uid(), nombre: 'Vista general', descripcion: 'Ciudad completa con puntos de interés.' },
     {
       ...fl({ parana: 5.87 }), id: uid(), nombre: 'Paraná 5,87 m (nov. 2026)',
-      descripcion: 'Altura registrada en el hidrómetro del Puerto el 20/11/2026 (≈14,25 m IGN).',
+      descripcion: 'Altura registrada en el hidrómetro del Puerto el 20/11/2026 (≈14,07 m IGN).',
     },
     {
       ...fl({ parana: 7.43 }), id: uid(), nombre: 'Paraná 7,43 m (récord 1992)',
-      descripcion: 'Pico histórico de 1992 en el Puerto de Santa Fe (≈15,81 m IGN), con defensas.',
+      descripcion: 'Pico histórico de 1992 en el Puerto de Santa Fe (≈15,63 m IGN), con defensas.',
     },
     {
       ...fl({ parana: 5.5, saladoModo: 'propio', salado: 17.29 }), id: uid(), nombre: 'Salado 17,29 m (2003)',
