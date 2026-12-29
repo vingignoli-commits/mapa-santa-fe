@@ -42,6 +42,20 @@ Abrí <http://localhost:8000>. (No funciona abriendo `index.html` con doble clic
 El repositorio incluye `.github/workflows/pages.yml`. En GitHub: **Settings → Pages → Source: GitHub Actions**.
 Cada push a `main` publica el sitio.
 
+## Sistema de diseño
+
+Toda la apariencia sale de los tokens del principio de [`css/styles.css`](css/styles.css): colores en OKLCH
+(tema claro y oscuro diseñados por separado), espaciado en grilla de 8 px, cuatro tamaños tipográficos
+(40 / 24 / 16 / 14 px, IBM Plex Sans), radios de 8 / 12 / 16 px, cinco niveles de sombra, duraciones de animación
+y capas. Cambiar la identidad visual es cambiar ese bloque.
+
+- **Tema**: botón sol/luna del encabezado (automático → claro → oscuro); se recuerda en el navegador y se aplica
+  antes de pintar la página para que no destelle.
+- **Contraste**: todos los pares texto/fondo verificados con WCAG 2.2 AA (≥ 4,5:1; bordes de controles ≥ 3:1)
+  en los dos temas.
+- **Íconos**: los de interfaz son de línea (24 px, trazo 2) en `js/icons.js` (`ui()`); los de los puntos son Maki.
+- **Movimiento**: transiciones de 120–320 ms; se desactivan con *reducir movimiento* del sistema.
+
 ## Estructura
 
 ```

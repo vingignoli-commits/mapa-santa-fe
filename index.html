@@ -5,17 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Mapa Santa Fe</title>
   <meta name="description" content="Mapa interactivo de la ciudad de Santa Fe (Argentina) con cotas, calles, puntos de interés, mapas de calor, escenarios y capas de información." />
+  <meta name="theme-color" content="#f3f6f8" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0f1619" media="(prefers-color-scheme: dark)" />
+  <!-- Aplica el tema guardado antes de pintar, para que no destelle el tema equivocado. -->
+  <script>try { var t = localStorage.getItem('mapa-santa-fe:tema'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
   <header class="topbar">
-    <button id="toggle-sidebar" class="icon-btn" title="Mostrar/ocultar panel" aria-label="Mostrar u ocultar panel">☰</button>
-    <h1>Mapa Santa Fe</h1>
+    <button id="toggle-sidebar" class="icon-btn" title="Mostrar/ocultar panel" aria-label="Mostrar u ocultar panel"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <div class="brand">
+      <svg class="brand-mark" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="var(--primary)"/><path d="M5 11c3 0 3-2.5 6-2.5s3 2.5 6 2.5 3-2.5 6-2.5M5 17c3 0 3-2.5 6-2.5s3 2.5 6 2.5 3-2.5 6-2.5" fill="none" stroke="var(--on-primary)" stroke-width="2" stroke-linecap="round"/></svg>
+      <div><h1>Mapa Santa Fe</h1><p class="brand-sub">Terreno, inundación y puntos de interés</p></div>
+    </div>
     <form id="search-form" class="search" autocomplete="off">
       <input id="search-input" type="search" placeholder="Buscar calle, dirección o lugar…" aria-label="Buscar dirección" />
       <ul id="search-results" class="search-results" hidden></ul>
     </form>
+    <button id="theme-btn" class="icon-btn" type="button" title="Tema" aria-label="Tema"></button>
     <button id="cloud-btn" class="btn small cloud-btn" hidden>Ingresar</button>
   </header>
 
@@ -23,13 +34,13 @@
     <aside id="sidebar" class="sidebar">
       <div id="cloud-banner" class="banner" hidden></div>
       <nav class="tabs" role="tablist">
-        <button class="tab active" data-tab="capas">Capas</button>
-        <button class="tab" data-tab="puntos">Puntos</button>
-        <button class="tab" data-tab="filtros">Filtros</button>
-        <button class="tab" data-tab="calor" data-editor hidden>Calor</button>
-        <button class="tab" data-tab="inundacion">Inundación</button>
-        <button class="tab" data-tab="escenarios" data-editor hidden>Escenarios</button>
-        <button class="tab" data-tab="datos" data-editor hidden>Datos</button>
+        <button class="tab active" role="tab" aria-selected="true" data-tab="capas">Capas</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="puntos">Puntos</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="filtros">Filtros</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="calor" data-editor hidden>Calor</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="inundacion">Inundación</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="escenarios" data-editor hidden>Escenarios</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="datos" data-editor hidden>Datos</button>
       </nav>
 
       <!-- CAPAS -->
@@ -52,7 +63,7 @@
             <option value="alto">Alto (~150 m)</option>
           </select>
         </label>
-        <label class="check"><input type="checkbox" id="ov-controles" checked /> Cotas de referencia (▲)</label>
+        <label class="check"><input type="checkbox" id="ov-controles" checked /> Cotas de referencia</label>
         <ul id="ctrl-list" class="list compact scroll"></ul>
         <p class="hint" id="ctrl-summary"></p>
         <p class="hint">Si conocés la cota oficial de un lugar (plano municipal, mojón del IGN, relevamiento), hacé clic ahí en el mapa → <b>Cargar cota conocida</b>. El modelo se ajusta alrededor (≈2 km) y se ve cuánto se equivocaba.</p>

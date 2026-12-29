@@ -11,7 +11,7 @@ import {
 // Área cubierta por el modelo de terreno (también se usa para buscar defensas en OpenStreetMap).
 const MODEL_BBOX = { south: -31.80, west: -60.85, north: -31.48, east: -60.45 };
 import { computeFlood, stageToLevel } from './flood.js';
-import { ICON_GROUPS, iconHtml } from './icons.js';
+import { ICON_GROUPS, iconHtml, ui } from './icons.js';
 import { esc, fmtNum, parseValue, download, readFile, parseCSV, toCSV, debounce } from './utils.js';
 import { sync, loadShared, pendingChanges, publish, discard, signIn, signOut, restoreSession } from './sync.js';
 
@@ -129,7 +129,7 @@ function renderControls() {
       const info = byId.get(c.id);
       const dif = info?.diferencia;
       L.marker([c.lat, c.lng], {
-        icon: L.divIcon({ className: 'ctrl-icon', iconSize: [0, 0], html: `<span class="ctrl-pin">▲ ${fmtNum(c.cota, 2)}</span>` }),
+        icon: L.divIcon({ className: 'ctrl-icon', iconSize: [0, 0], html: `<span class="ctrl-pin">${ui('benchmark', 10)} ${fmtNum(c.cota, 2)}</span>` }),
         title: c.nombre, draggable: true,
       }).bindPopup(() => `<div class="popup"><h3>${esc(c.nombre)}</h3><table>
           <tr><td>Cota oficial</td><td><b>${fmtNum(c.cota, 2)} m</b></td></tr>
@@ -153,7 +153,7 @@ function renderControls() {
     return `<li data-act="ctrl-zoom" data-id="${esc(c.id)}">
       <div class="main"><div>${esc(c.nombre)}</div><div class="meta">oficial ${fmtNum(c.cota, 2)} m · modelo ${info?.modelo != null ? fmtNum(info.modelo, 2) : '—'} m</div></div>
       <span class="dif ${cls}">${dif != null ? (dif > 0 ? '+' : '') + fmtNum(dif, 2) : ''}</span>
-      <span class="actions"><button data-act="ctrl-edit" data-id="${esc(c.id)}" title="Editar">✎</button></span></li>`;
+      <span class="actions"><button data-act="ctrl-edit" data-id="${esc(c.id)}" title="Editar">${ui('edit')}</button></span></li>`;
   }).join('') : '<li class="empty">Sin cotas de referencia. Hacé clic en el mapa → "Cargar cota conocida".</li>';
   const difs = dem.controls.map((c) => c.diferencia).filter((d) => d != null);
   $('#ctrl-summary').textContent = difs.length
@@ -374,9 +374,9 @@ function renderDefenses() {
   list.innerHTML = state.defensas.map((d) => `<li>
       <input type="checkbox" data-act="def-toggle" data-id="${esc(d.id)}" ${d.activa ? 'checked' : ''} aria-label="Activar ${esc(d.nombre)}">
       <div class="main" data-act="def-zoom" data-id="${esc(d.id)}"><div title="${esc(d.nombre)}">${esc(d.nombre)}</div>
-        <div class="meta">${esc(d.origen)}${d.tipo ? ' · ' + esc(d.tipo) : ''} · ${fmtNum(lineKm(d.coords), 2)} km${abiertosDe(d) ? ` · <span style="color:var(--danger)">⚠ ${abiertosDe(d)} extremo${abiertosDe(d) > 1 ? 's' : ''} abierto${abiertosDe(d) > 1 ? 's' : ''}</span>` : ''}</div></div>
+        <div class="meta">${esc(d.origen)}${d.tipo ? ' · ' + esc(d.tipo) : ''} · ${fmtNum(lineKm(d.coords), 2)} km${abiertosDe(d) ? ` · <span class="text-danger">${ui('alert', 14)} ${abiertosDe(d)} extremo${abiertosDe(d) > 1 ? 's' : ''} abierto${abiertosDe(d) > 1 ? 's' : ''}</span>` : ''}</div></div>
       <input type="number" step="0.01" placeholder="${fmtNum(state.hydro.cotaDefensas, 2)}" title="Cota de coronamiento propia (m IGN). Vacío = cota por defecto" value="${d.cota ?? ''}" data-act="def-cota" data-id="${esc(d.id)}">
-      <span class="actions"><button data-act="def-edit" data-id="${esc(d.id)}" title="Editar trazado">✎</button><button data-act="def-del" data-id="${esc(d.id)}" title="Eliminar">✕</button></span>
+      <span class="actions"><button data-act="def-edit" data-id="${esc(d.id)}" title="Editar trazado">${ui('edit')}</button><button data-act="def-del" data-id="${esc(d.id)}" title="Eliminar">${ui('close')}</button></span>
     </li>`).join('');
 }
 $('#def-list').addEventListener('click', (e) => {
@@ -710,8 +710,8 @@ function poiPopup(f) {
   }
   return `<div class="popup">
     <h3>${esc(p.nombre)}</h3>
-    <div class="row" style="margin:0">${chipHtml(c.color, poiIconKey(p))}<b style="color:${esc(c.color)}">${esc(c.nombre)}</b>
-      ${cr ? `<span class="crit-badge" style="background:${cr.color}">${esc(cr.nombre)}</span>` : ''}</div>
+    <div class="row" style="margin:0">${chipHtml(c.color, poiIconKey(p))}<b>${esc(c.nombre)}</b>
+      ${cr ? `<span class="crit-tag"><i style="background:${cr.color}"></i>${esc(cr.nombre)}</span>` : ''}</div>
     ${p.descripcion ? `<p style="margin:6px 0">${esc(p.descripcion)}</p>` : ''}
     ${(p.tags || []).length ? `<div class="tags">${p.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
     <table>
@@ -778,8 +778,8 @@ function renderPoiList(list) {
       return `<li data-act="zoom-poi" data-id="${esc(p.id)}">
         ${chipHtml(c.color, poiIconKey(p))}
         <div class="main"><div>${esc(p.nombre)}</div>
-          <div class="meta">${esc(c.nombre)}${cr ? ` · <span style="color:${cr.color};font-weight:600">${esc(cr.nombre)}</span>` : ''}${typeof p.cota === 'number' ? ' · ' + fmtNum(p.cota) + ' m' : ''}${poiDepth(f) > 0 ? ' · 🌊 ' + fmtNum(poiDepth(f), 2) + ' m' : ''}</div></div>
-        <span class="actions"><button data-act="edit-poi" data-id="${esc(p.id)}" title="Editar">✎</button></span>
+          <div class="meta">${esc(c.nombre)}${cr ? ` · <span class="crit-tag"><i style="background:${cr.color}"></i>${esc(cr.nombre)}</span>` : ''}${typeof p.cota === 'number' ? ' · ' + fmtNum(p.cota) + ' m' : ''}${poiDepth(f) > 0 ? ` · <span class="text-water">${ui('water', 14)} ${fmtNum(poiDepth(f), 2)} m</span>` : ''}</div></div>
+        <span class="actions"><button data-act="edit-poi" data-id="${esc(p.id)}" title="Editar">${ui('edit')}</button></span>
       </li>`;
     }).join('') : '<li class="empty">No hay puntos que coincidan con los filtros.</li>';
 }
@@ -830,7 +830,7 @@ let editing = null; // { feature | null, latlng, icono, autoCota }
 function metaRow(k = '', v = '') {
   const div = document.createElement('div');
   div.className = 'meta-row';
-  div.innerHTML = `<input placeholder="dato" value="${esc(k)}" list="meta-keys"><input placeholder="valor" value="${esc(v)}"><button type="button" title="Quitar">✕</button>`;
+  div.innerHTML = `<input placeholder="dato" value="${esc(k)}" list="meta-keys"><input placeholder="valor" value="${esc(v)}"><button type="button" title="Quitar">${ui('close')}</button>`;
   div.querySelector('button').onclick = () => div.remove();
   return div;
 }
@@ -997,7 +997,7 @@ function renderCategories() {
   $('#cat-list').innerHTML = state.categories.map((c) => `<li data-act="cat-edit" data-id="${esc(c.id)}" title="Editar categoría">
       ${chipHtml(c.color, c.icono || 'marker')}
       <div class="main"><div>${esc(c.nombre)}</div><div class="meta">${counts[c.id] || 0} puntos · ${esc(describeInfluence(c))}</div></div>
-      <span class="actions"><button data-act="cat-edit" data-id="${esc(c.id)}" title="Editar">✎</button></span>
+      <span class="actions"><button data-act="cat-edit" data-id="${esc(c.id)}" title="Editar">${ui('edit')}</button></span>
     </li>`).join('');
 }
 const catDlg = $('#cat-dialog'), catForm = $('#cat-edit-form');
@@ -1082,7 +1082,7 @@ function renderFields() {
       return `<li data-act="field-edit" data-key="${esc(c.clave)}" title="Editar campo">
         <div class="main"><div>${esc(c.nombre)}${c.unidad ? ` <span class="meta">(${esc(c.unidad)})</span>` : ''}</div>
           <div class="meta">${TIPO_LABEL[c.tipo] || c.tipo} · ${fieldUsage(c.clave)} puntos · ${esc(cats)}</div></div>
-        <span class="actions"><button data-act="field-edit" data-key="${esc(c.clave)}" title="Editar">✎</button></span>
+        <span class="actions"><button data-act="field-edit" data-key="${esc(c.clave)}" title="Editar">${ui('edit')}</button></span>
       </li>`;
     }).join('') : '<li class="empty">No hay campos. Creá uno o cargá datos en un punto.</li>';
 }
@@ -1307,9 +1307,9 @@ function renderDataLayers() {
       <input type="color" value="${esc(d.color)}" data-act="dl-color" data-id="${esc(d.id)}" aria-label="Color">
       <div class="main"><div title="${esc(d.nombre)}">${esc(d.nombre)}</div><div class="meta">${n} elementos</div></div>
       <span class="actions">
-        <button data-act="dl-zoom" data-id="${esc(d.id)}" title="Acercar">⌖</button>
-        <button data-act="dl-topoi" data-id="${esc(d.id)}" title="Convertir en puntos de interés">⇪</button>
-        <button data-act="dl-del" data-id="${esc(d.id)}" title="Eliminar">✕</button>
+        <button data-act="dl-zoom" data-id="${esc(d.id)}" title="Acercar">${ui('locate')}</button>
+        <button data-act="dl-topoi" data-id="${esc(d.id)}" title="Convertir en puntos de interés">${ui('convert')}</button>
+        <button data-act="dl-del" data-id="${esc(d.id)}" title="Eliminar">${ui('close')}</button>
       </span></li>`;
   }).join('')}</ul>` : '<p class="hint">Sin capas de datos. Importá un GeoJSON o traé datos de OpenStreetMap.</p>';
 }
@@ -1493,8 +1493,8 @@ function renderScenarios() {
         <div class="meta">${esc(describeScenario(s))}</div>
         ${s.descripcion ? `<div class="meta">${esc(s.descripcion)}</div>` : ''}</div>
       <span class="actions">
-        <button data-act="scn-update" data-id="${esc(s.id)}" title="Sobrescribir con la vista actual">⟳</button>
-        <button data-act="scn-del" data-id="${esc(s.id)}" title="Eliminar">✕</button>
+        <button data-act="scn-update" data-id="${esc(s.id)}" title="Sobrescribir con la vista actual">${ui('refresh')}</button>
+        <button data-act="scn-del" data-id="${esc(s.id)}" title="Eliminar">${ui('close')}</button>
       </span></li>`).join('') : '<li class="empty">Todavía no hay escenarios.</li>';
 }
 $('#scn-form').addEventListener('submit', (e) => {
@@ -1538,9 +1538,13 @@ function renderImpact() {
   if (!cfg.flood.defensas) warn.push('Defensas desactivadas.');
   const abiertos = cfg.flood.defensas ? openEnds().length : 0;
   if (abiertos) warn.push(`Hay ${abiertos} extremo${abiertos === 1 ? '' : 's'} de defensa abierto${abiertos === 1 ? '' : 's'} (puntos rojos): el agua puede entrar por ahí.`);
-  sum.innerHTML = `Paraná a <b>${fmtNum(lv.parana, 2)} m IGN</b>, Salado a <b>${fmtNum(lv.salado, 2)} m IGN</b>. ` +
-    `Superficie con agua en el área del modelo: ${fmtNum(r.stats.totalKm2, 1)} km² (incluye cauces y lagunas). ` +
-    `<b>${hit.length} de ${state.pois.length}</b> puntos afectados.` + (warn.length ? `<br><span style="color:var(--danger)">${warn.map(esc).join(' ')}</span>` : '');
+  sum.innerHTML = `<div class="kpis">
+      <div class="kpi kpi-main"><span class="kpi-label">Puntos afectados</span><span class="kpi-value">${hit.length}<small> de ${state.pois.length}</small></span></div>
+      <div class="kpi"><span class="kpi-label">Paraná</span><span class="kpi-value">${fmtNum(lv.parana, 2)}<small> m IGN</small></span></div>
+      <div class="kpi"><span class="kpi-label">Salado</span><span class="kpi-value">${fmtNum(lv.salado, 2)}<small> m IGN</small></span></div>
+    </div>
+    <span>Superficie con agua en el área del modelo: ${fmtNum(r.stats.totalKm2, 1)} km² (incluye cauces y lagunas).</span>` +
+    (warn.length ? `<span class="alert">${ui('alert', 16)}<span>${warn.map(esc).join(' ')}</span></span>` : '');
   list.innerHTML = hit.map(({ f, d }) => {
     const p = f.properties, c = catById(p.categoria);
     return `<li data-act="zoom-poi" data-id="${esc(p.id)}"><span class="swatch" style="background:${esc(c.color)}"></span>
@@ -1686,8 +1690,8 @@ function showPointInfo(ll, title = '') {
     ${title ? `<h3>${esc(title.split(',')[0])}</h3>` : ''}
     <div>Cota del terreno: <b class="cota-val">calculando…</b></div>
     <div class="hint">${ll.lat.toFixed(6)}, ${ll.lng.toFixed(6)}</div>
-    <div class="btns"><button data-act="add-poi-at" data-lat="${ll.lat}" data-lng="${ll.lng}">➕ Agregar punto aquí</button>
-      <button data-act="add-ctrl-at" data-lat="${ll.lat}" data-lng="${ll.lng}">△ Cargar cota conocida</button></div>
+    <div class="btns"><button data-act="add-poi-at" data-lat="${ll.lat}" data-lng="${ll.lng}">${ui('plus', 14)} Agregar punto aquí</button>
+      <button data-act="add-ctrl-at" data-lat="${ll.lat}" data-lng="${ll.lng}">${ui('benchmark', 14)} Cargar cota conocida</button></div>
   </div>`).openOn(map);
   getElevation(ll).then((z) => {
     const el = popup.getElement()?.querySelector('.cota-val');
@@ -1782,9 +1786,29 @@ function syncAllControls() {
 /* UI general                                                          */
 /* ------------------------------------------------------------------ */
 document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
-  document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === t));
+  document.querySelectorAll('.tab').forEach((x) => { x.classList.toggle('active', x === t); x.setAttribute('aria-selected', x === t); });
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-' + t.dataset.tab));
 }));
+/* Tema: automático (sistema) → claro → oscuro. La preferencia se guarda en este navegador. */
+const THEMES = { auto: ['auto', 'Tema: automático'], light: ['sun', 'Tema: claro'], dark: ['moon', 'Tema: oscuro'] };
+function applyTheme(t) {
+  if (!THEMES[t]) t = 'auto';
+  if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('mapa-santa-fe:tema', t); } catch { /* sin almacenamiento */ }
+  const b = $('#theme-btn');
+  b.innerHTML = ui(THEMES[t][0]);
+  b.title = `${THEMES[t][1]} (cambiar)`;
+  b.setAttribute('aria-label', b.title);
+  b.dataset.theme = t;
+}
+let savedTheme = 'auto';
+try { savedTheme = localStorage.getItem('mapa-santa-fe:tema') || 'auto'; } catch { /* nada */ }
+applyTheme(savedTheme);
+$('#theme-btn').onclick = () => {
+  const order = ['auto', 'light', 'dark'];
+  applyTheme(order[(order.indexOf($('#theme-btn').dataset.theme) + 1) % order.length]);
+};
+
 $('#toggle-sidebar').onclick = () => {
   $('#sidebar').classList.toggle('collapsed');
   setTimeout(() => map.invalidateSize(), 50);
@@ -1846,7 +1870,7 @@ function renderSyncStatus() {
   const btn = $('#cloud-btn'), ban = $('#cloud-banner');
   btn.hidden = false;
   btn.classList.toggle('editor', sync.canWrite);
-  btn.textContent = sync.login ? (sync.canWrite ? `✓ ${sync.login}` : `${sync.login} (sin permiso)`) : 'Ingresar';
+  btn.innerHTML = sync.login ? (sync.canWrite ? `${ui('check', 16)} ${esc(sync.login)}` : `${esc(sync.login)} (sin permiso)`) : 'Ingresar';
   btn.title = sync.login ? 'Sesión de editor' : 'Ingresar para publicar cambios';
   const changes = pendingChanges(state);
   const n = changes.length;
