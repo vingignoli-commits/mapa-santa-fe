@@ -12,6 +12,7 @@ import {
 const MODEL_BBOX = { south: -31.80, west: -60.85, north: -31.48, east: -60.45 };
 import { computeFlood, stageToLevel } from './flood.js';
 import { ICON_GROUPS, iconHtml, ui } from './icons.js';
+import { loadRiver, renderRiver } from './rio.js';
 import { esc, fmtNum, parseValue, download, readFile, parseCSV, toCSV, debounce } from './utils.js';
 import { sync, loadShared, pendingChanges, publish, discard, signIn, signOut, restoreSession } from './sync.js';
 
@@ -1991,4 +1992,17 @@ restoreSession().finally(async () => {
   if (replaced) afterDataReplaced();
   else renderSyncStatus();
 });
+/* Altura actual e histórico del Paraná (INA) */
+loadRiver().then((d) => renderRiver($('#river'), d, {
+  getCero: () => state.hydro.parana.cero,
+  onUse: (v) => {
+    if (!cfg.overlays.flood) { cfg.overlays.flood = true; $('#ov-flood').checked = true; refreshView(); }
+    setParana(v);
+    toast(`Simulación con la altura actual del Paraná: ${fmtNum(v, 2)} m`);
+  },
+})).catch((err) => {
+  console.error(err);
+  $('#river').innerHTML = '<p class="hint">No se pudo cargar la altura del río. Recargá la página para reintentar.</p>';
+});
+
 window.mapaSantaFe = { map, state, cfg, __abiertos: () => openEnds().length }; // útil para depurar desde la consola

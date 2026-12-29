@@ -66,8 +66,11 @@ js/dem.js             Modelo de terreno: carga, suavizado, cota en cualquier pun
 data/mde/             Modelo de terreno de Santa Fe (Copernicus GLO-30 procesado) y máscara de agua
 tools/generar_mde.py  Genera data/mde/ a partir de Copernicus
 js/flood.js           Simulación de inundación por altura del río, con defensas
+js/rio.js             Altura del Paraná: lectura actual (INA en vivo) y gráfico histórico
 js/sync.js            Datos compartidos: lectura y publicación en data/proyecto.json vía la API de GitHub
 js/config.js          Repositorio, rama y archivo donde se guardan los datos compartidos
+data/rio-parana.json  Histórico de alturas del Paraná en Santa Fe desde 1925 (INA)
+tools/actualizar_rio.py  Regenera data/rio-parana.json desde la API del INA
 data/proyecto.json    Datos compartidos del mapa (se crea con la primera publicación)
 js/terrain.js         Dibujo de curvas de nivel, hipsometría e inundación
 js/icons.js           Íconos de los puntos (selección de Maki, CC0, más ícono de bomba)
@@ -100,6 +103,18 @@ Cada punto es un `Feature` GeoJSON:
 CSV de importación: columnas `lat` y `lon` (o `latitud`/`longitud`), opcionales `nombre`, `categoria`,
 `descripcion`, `tags` (separadas por `;`) y `cota`. Cualquier otra columna se guarda como metadata.
 Ver `data/ejemplo-puntos.csv`.
+
+## Altura del río Paraná
+
+La pestaña *Inundación* empieza con la altura actual del Paraná en el hidrómetro del Puerto de Santa Fe, su
+estado (normal, alerta 5,30 m, evacuación 5,70 m, aguas bajas 2,00 m), la variación contra el día anterior y un
+gráfico histórico desde 1925 (30 días, 1 año, 10 años o todo), con máximo, mínimo y promedio del período.
+**Simular con esta altura** lleva ese valor a la simulación de inundación.
+
+- Fuente: [INA](https://alerta.ina.gob.ar/a5/), serie 30 (dato de Prefectura Naval Argentina).
+- El histórico está guardado en [`data/rio-parana.json`](data/rio-parana.json); al abrir el mapa se piden en
+  vivo al INA los días que falten. Para regenerar el archivo completo: `python3 tools/actualizar_rio.py`.
+- Si el INA no responde, se muestra el último dato guardado y un aviso.
 
 ## Editar los datos compartidos
 

@@ -583,3 +583,67 @@ details summary { cursor: pointer; color: var(--text-2); margin: var(--sp-8) 0; 
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   .poi-pin.crit-critica { animation: none; }
 }
+
+/* ==========================================================================
+   Río Paraná: altura actual (nivel 1), gráfico (nivel 2), estadísticas (nivel 3)
+   ========================================================================== */
+.river { display: flex; flex-direction: column; gap: var(--sp-16); padding-top: var(--sp-16); }
+.river-head { display: flex; flex-direction: column; gap: var(--sp-8); align-items: flex-start; }
+.river-now { display: flex; align-items: center; gap: var(--sp-12); flex-wrap: wrap; }
+.river-value { font: var(--t1); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.river-value small { font: var(--t3); color: var(--text-muted); letter-spacing: 0; }
+.river-sub { font: var(--t4); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.river-sub b { color: var(--text); font-weight: 600; }
+.trend { color: var(--text); font-weight: 500; }
+.status {
+  display: inline-flex; align-items: center; gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-8); border-radius: var(--r-full);
+  font: 600 0.75rem/1.33 var(--font); text-transform: uppercase; letter-spacing: 0.06em;
+  border: 1px solid currentColor;
+}
+.status-evac { color: var(--danger); background: var(--danger-soft); }
+.status-alerta { color: var(--warning); background: color-mix(in oklch, var(--warning) 12%, var(--surface)); }
+.status-normal { color: var(--success); background: color-mix(in oklch, var(--success) 10%, var(--surface)); }
+.status-bajas { color: var(--water); background: color-mix(in oklch, var(--water) 10%, var(--surface)); }
+
+.river-chart { display: flex; flex-direction: column; gap: var(--sp-12); }
+.seg { display: flex; padding: var(--sp-4); gap: var(--sp-4); background: var(--surface-sunken); border-radius: var(--r-sm); }
+.seg button {
+  flex: 1; min-height: var(--control-h-sm); border: 0; border-radius: 6px; background: transparent; cursor: pointer;
+  font: 500 0.8125rem/1.2 var(--font); color: var(--text-2);
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.seg button:hover { color: var(--text); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow-1); }
+.chart { position: relative; width: 100%; touch-action: pan-y; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart .grid { stroke: var(--border); stroke-width: 1; }
+.chart .axis { fill: var(--text-muted); font: 0.6875rem/1 var(--font); font-variant-numeric: tabular-nums; }
+.chart .area { fill: color-mix(in oklch, var(--primary) 10%, transparent); stroke: none; }
+.chart .band { fill: color-mix(in oklch, var(--primary) 22%, transparent); stroke: none; }
+.chart .line { fill: none; stroke: var(--primary); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
+.chart .end { fill: var(--primary); stroke: var(--surface); stroke-width: 2; }
+.chart .ref { stroke-width: 1; stroke-dasharray: 4 4; }
+.chart .ref-t { font: 600 0.6875rem/1 var(--font); }
+.chart .ref.evac, .chart .ref-t.evac { stroke: var(--danger); fill: var(--danger); }
+.chart .ref.alerta, .chart .ref-t.alerta { stroke: var(--warning); fill: var(--warning); }
+.chart .ref.record, .chart .ref-t.record { stroke: var(--text-muted); fill: var(--text-muted); }
+.chart .ref-t { stroke: none; }
+.chart .cross { stroke: var(--text-muted); stroke-width: 1; }
+.chart .hover circle { fill: var(--surface); stroke: var(--primary); stroke-width: 2; }
+.chart .tip {
+  position: absolute; top: 0; pointer-events: none; white-space: nowrap;
+  padding: var(--sp-4) var(--sp-8); border-radius: var(--r-sm);
+  background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-2);
+  font: var(--t4); font-variant-numeric: tabular-nums;
+}
+.chart .tip small { color: var(--text-muted); }
+.chart-legend { display: flex; flex-wrap: wrap; gap: var(--sp-4) var(--sp-16); font: 0.75rem/1.33 var(--font); color: var(--text-2); }
+.chart-legend span { display: inline-flex; align-items: center; gap: var(--sp-8); }
+.chart-legend .ln { width: 16px; border-top: 2px dashed; display: inline-block; }
+.ln-evac { color: var(--danger); } .ln-alerta { color: var(--warning); } .ln-record { color: var(--text-muted); }
+.river-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-8); margin: 0; }
+.river-stats div { min-width: 0; }
+.river-stats dt { font: 600 0.6875rem/1.33 var(--font); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+.river-stats dd { margin: var(--sp-4) 0 0; font: 600 1rem/1.3 var(--font); font-variant-numeric: tabular-nums; }
+.river-stats dd small { display: block; font: 0.75rem/1.33 var(--font); color: var(--text-muted); }
