@@ -14,7 +14,7 @@ servidor web y se puede publicar gratis en GitHub Pages.
 | **Búsqueda** | Buscador de calles, direcciones y lugares dentro de Santa Fe (Nominatim / OSM). |
 | **Cotas** | Clic en cualquier punto → cota del terreno. La barra inferior muestra la cota bajo el cursor. |
 | **Relieve** | Curvas de nivel (1–10 m), hipsometría (color por altura) y opacidad ajustable, sobre un modelo de **terreno** (sin edificios ni árboles) que se puede ajustar con **cotas de referencia** oficiales. |
-| **Inundación** | Simulación por **altura del río**: hidrómetro del Puerto de Santa Fe para el Paraná/Setúbal (cota = cero 8,20 m IGN + altura) y cota propia opcional para el Salado. El agua avanza desde el cauce solo por terreno conectado y más bajo que el río, y es frenada por las **defensas** (cargadas de OpenStreetMap o dibujadas, con cota de coronamiento opcional). Lista los puntos afectados con su profundidad. |
+| **Inundación** | Simulación por **altura del río**: hidrómetro del Puerto de Santa Fe para el Paraná/Setúbal (cota = cero 8,378 m IGN + altura) y cota propia opcional para el Salado. El agua avanza desde el cauce solo por terreno conectado y más bajo que el río, y es frenada por las **defensas** (cargadas de OpenStreetMap o dibujadas, con cota de coronamiento opcional). Lista los puntos afectados con su profundidad. |
 | **Puntos de interés** | Agregar, editar, mover (arrastrando) y eliminar puntos con nombre, categoría, **ícono**, **criticidad** (baja / media / alta / crítica, con anillo de color), **área de influencia**, descripción, etiquetas, cota y datos. |
 | **Categorías** | Color, ícono (74 íconos de mapa o un emoji) y área de influencia: sin área, radio fijo, o calculado desde un dato del punto (ej. superficie del microbasural × factor, con mínimo y máximo). |
 | **Campos de datos** | Lista editable de los datos de los puntos: nombre visible, unidad, tipo (número, texto, lista de opciones, sí/no) y categorías donde aparecen. Se pueden crear, renombrar y borrar. |
@@ -180,7 +180,7 @@ bajo que el nivel del río. Las defensas activas se graban en la grilla como bar
 cruza cuando el nivel del río **supera su cota de coronamiento**. Por defecto todas las defensas están a
 **16 m IGN** (editable en la pestaña *Inundación*); cada tramo puede tener una cota propia.
 
-- **Cero del hidrómetro del Puerto: 8,20 m IGN** (dato publicado por medios locales; verificar con INA/Prefectura).
+- **Cero del hidrómetro del Puerto: 8,378 m IGN** (INA, ficha de la serie 30). Antes se usaba 8,20 m, valor publicado por medios locales.
   Es editable en la pestaña *Inundación*.
 - **Defensas dibujadas**: se ven siempre (capa *Defensas y terraplenes*). Un **punto rojo** marca un extremo
   abierto: una punta que no toca otra defensa y cae en terreno más bajo que su cota, por donde el agua puede
